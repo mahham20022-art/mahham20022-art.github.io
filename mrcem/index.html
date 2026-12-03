@@ -346,6 +346,9 @@ textarea{width:100%;height:150px;font:12.5px/1.4 ui-monospace,monospace;border:1
       <div class="target" id="rdNote"></div>
     </div>
 
+    <h2 class="sec">RCEM marking domains</h2>
+    <div class="card" id="rcemCard" style="padding:6px 14px"></div>
+
     <div class="card">
       <div class="mhead"><span class="disp">Today's mission</span><span class="small" id="mDate"></span></div>
       <div class="bar"><i id="mBar"></i></div>
@@ -465,9 +468,11 @@ function add(d,arr){arr.forEach(x=>{if(Array.isArray(x)){if(x[0]==="s")QB.push({
 <script src="data/comms.js"></script>
 <script src="data/history.js"></script>
 <script src="data/frameworks.js"></script>
+<script src="data/rcem.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const RD=window.RCEM.domains;QB.forEach(q=>{q.rd=window.RCEM.tags[q.id]||(q.t==="sba"?["reason"]:["comm"])});
 const DOM={tox:"Toxicology",law:"Capacity & Law",resus:"Resus",paeds:"Paediatrics",obs:"Obs & Gynae",trauma:"Trauma",cardio:"Cardio & ECG",med:"Acute Medicine",env:"Environmental",neuro:"Neuro",psych:"Psychiatry",surg:"Surg / MSK / Eye / ENT",comms:"Communication & Ethics"};
 // framework suggested for each domain (index into FW by tag)
 const DFW={tox:"Self-harm",law:"Capacity",resus:"Resus",paeds:"History",obs:"BBN",trauma:"Resus",cardio:"Data",med:"SBAR",env:"Resus",neuro:"History",psych:"Self-harm",surg:"Consent",comms:"BBN"};
@@ -522,7 +527,9 @@ function daysLeft(){const d=ls(K.date);if(!d)return null;return Math.ceil((new D
 
 // ---------- metrics
 function metrics(list){list=list||QB;let a=0,s=0,ret=0;list.forEach(q=>{const x=store[q.id];if(!x)return;a++;s+=x.r==="c"?1:x.r==="p"?.5:0;if(x.b>=3)ret++});
-  const cov=list.length?a/list.length:0,acc=a?s/a:0,rt=a?ret/a:0;return{a,cov,acc,rt,ready:Math.round(100*cov*(.6*acc+.4*rt))}}
+  const cov=list.length?a/list.length:0,acc=a?s/a:0,rt=a?ret/a:0;return{a,n:list.length,cov,acc,rt,ready:Math.round(100*cov*(.6*acc+.4*rt))}}
+function rcemMetrics(){const out={};Object.keys(RD).forEach(k=>{out[k]=metrics(QB.filter(q=>q.rd.includes(k)))});return out}
+function readiness(){const r=rcemMetrics(),ks=Object.keys(RD);return Math.round(ks.reduce((t,k)=>t+(r[k].n?r[k].ready:0),0)/ks.length)}
 function plan(){const unseen=QB.filter(q=>!store[q.id]).length,due=QB.filter(q=>isDue(q.id)).length,dl=daysLeft();
   let nw=20;if(dl!==null&&dl>0){const avail=Math.max(1,dl-10);nw=Math.min(40,Math.max(10,Math.ceil(unseen/avail)))}if(!unseen)nw=0;
   return{unseen,due,nw,dl}}
@@ -570,12 +577,14 @@ function home(){
   const dl=daysLeft(),h=new Date().getHours();
   $("greet").innerHTML=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", <span class='goldtxt'>Dr Najm</span><small>"+(dl===null?"Set your exam date to unlock your countdown and daily targets.":dl>0?dl+" days to Chennai. Make today count.":dl===0?"Exam day. Trust the training.":"Exam done — well played.")+"</small>";
   $("daysChip").textContent=dl===null?"Set date":dl>0?dl+" days":"Exam day";
-  const m=metrics();
-  $("rdVal").textContent=m.ready;$("rdArc").setAttribute("stroke-dasharray",m.ready+" 100");$("rdArc").style.opacity=m.ready?1:0;
+  const m=metrics(),R=readiness();
+  $("rdVal").textContent=R;$("rdArc").setAttribute("stroke-dasharray",R+" 100");$("rdArc").style.opacity=R?1:0;
   $("kCov").textContent=Math.round(m.cov*100)+"%";$("mCov").style.width=m.cov*100+"%";
   $("kAcc").textContent=m.a?Math.round(m.acc*100)+"%":"–";$("mAcc").style.width=m.acc*100+"%";
   $("kRet").textContent=m.a?Math.round(m.rt*100)+"%":"–";$("mRet").style.width=m.rt*100+"%";
-  $("rdNote").innerHTML=`Readiness = coverage × (60% accuracy + 40% retained). <b style="color:var(--gold2)">Aim for 85+ by exam week.</b>`;
+  const empty=Object.keys(RD).filter(k=>!QB.some(q=>q.rd.includes(k)));
+  $("rdNote").innerHTML=`Readiness averages the <b>7 RCEM marking domains</b> — the way each station is scored. Per domain: coverage × (60% accuracy + 40% retained).`+(empty.length?` <span style="color:var(--warn)">${empty.length} domain${empty.length>1?"s have":" has"} no training items yet, so the ceiling today is ${Math.round(100*(7-empty.length)/7)}.</span>`:"");
+  rcemCard();
   // mission
   const p=plan(),t=td(),goal=p.nw+Math.min(p.due+t.n-t.nw,60);
   $("mDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
@@ -608,6 +617,11 @@ function home(){
   $("dtab").innerHTML=tb;$("dtab").querySelectorAll("tr[data-d]").forEach(r=>r.onclick=()=>startPractice(r.dataset.d,"mix"));
   const d=ls(K.date);if(d)$("exdate").value=d;$("paid").checked=ls(K.paid)==="1";
 }
+function rcemCard(){const r=rcemMetrics();
+  $("rcemCard").innerHTML=Object.keys(RD).map(k=>{const x=r[k];const m=x.a?Math.round(x.acc*100):null;
+    const col=m===null?"var(--mute)":m>=80?"var(--ok)":m>=60?"var(--warn)":"var(--bad)";
+    return `<div class="wrow"><div class="n">${RD[k]}<small>${x.n?`${x.a}/${x.n} items · readiness ${x.ready}`:`<span style="color:var(--warn)">No stations yet — Phase 2</span>`}</small></div><span class="pct" style="color:${col}">${m===null?"–":m+"%"}</span>${x.n?`<button class="btn sm ghost" data-rd="${k}">Drill</button>`:""}</div>`}).join("");
+  $("rcemCard").querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>startPractice("all","drill",b.dataset.rd))}
 function weakList(){const out=[];Object.keys(DOM).forEach(k=>{const qs=QB.filter(q=>q.d===k),x=metrics(qs);if(x.a>=5)out.push({k,n:qs.length,a:x.a,m:Math.round(x.acc*100),miss:qs.filter(q=>store[q.id]&&store[q.id].r!=="c").length})});return out.sort((a,b)=>a.m-b.m)}
 $("exdate").onchange=e=>{ls(K.date,e.target.value);home()};
 $("paid").onchange=e=>{ls(K.paid,e.target.checked?"1":"0");toast(e.target.checked?"Place confirmed ✓":"Noted")};
@@ -615,7 +629,7 @@ $("paid").onchange=e=>{ls(K.paid,e.target.checked?"1":"0");toast(e.target.checke
 // ---------- copy weak list
 $("copyWeak").onclick=()=>{
   const w=QB.filter(q=>store[q.id]&&(store[q.id].r==="w"||store[q.id].r==="p"));
-  const txt=w.length?"My MRCEM weak items ("+w.length+"):\n"+w.map(q=>`- [${DOM[q.d]}] ${store[q.id].r==="w"?"MISSED":"PARTIAL"} ${q.id}: ${q.q.replace(/\n/g," ").slice(0,110)}`).join("\n"):"No missed or partial items yet.";
+  const txt=w.length?"My MRCEM weak items ("+w.length+"):\n"+w.map(q=>`- [${DOM[q.d]} | ${q.rd.map(k=>RD[k]).join(", ")}] ${store[q.id].r==="w"?"MISSED":"PARTIAL"} ${q.id}: ${q.q.replace(/\n/g," ").slice(0,110)}`).join("\n"):"No missed or partial items yet.";
   const ta=$("weakTxt");ta.value=txt;
   try{navigator.clipboard.writeText(txt).then(()=>toast("Copied — paste it in our chat")).catch(()=>{ta.classList.remove("hide");ta.select()})}catch(e){ta.classList.remove("hide");ta.select()}
 };
@@ -633,9 +647,9 @@ $("tstart").onclick=e=>{if(T.int){clearInterval(T.int);T.int=null;e.target.textC
 $("treset").onclick=()=>{clearInterval(T.int);T={phase:0,left:60,int:null};$("tstart").textContent="Start";tDraw()};
 
 // ---------- practice
-let st={dom:"all",mode:"mix"},order=[],pos=0,shown=false,picked=null,perm=null,opened=false,cd=null;
+let st={dom:"all",mode:"mix",rd:null},order=[],pos=0,shown=false,picked=null,perm=null,opened=false,cd=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function pool(){let l=QB.filter(q=>st.dom==="all"||q.d===st.dom);
+function pool(){let l=QB.filter(q=>(st.dom==="all"||q.d===st.dom)&&(!st.rd||q.rd.includes(st.rd)));
   if(st.mode==="sba")l=l.filter(q=>q.t==="sba");if(st.mode==="say")l=l.filter(q=>q.t==="say");
   if(st.mode==="miss")l=l.filter(q=>store[q.id]&&store[q.id].r!=="c");if(st.mode==="new")l=l.filter(q=>!store[q.id]);
   if(st.mode==="due")l=l.filter(q=>isDue(q.id));return l}
@@ -649,10 +663,11 @@ function stopCd(){if(cd){clearInterval(cd.int);cd=null}}
 function chips(){const D=Object.assign({all:"All"},DOM);
   $("domains").innerHTML=Object.keys(D).map(k=>`<button class="pill ${st.dom===k?"on":""}" data-d="${k}">${D[k]} <small>${k==="all"?QB.length:QB.filter(q=>q.d===k).length}</small></button>`).join("");
   const M=Object.assign({},MODES);if(st.mode==="drill")M.drill="Drill";
-  $("modes").innerHTML=Object.keys(M).map(k=>`<button class="pill ${st.mode===k?"on":""}" data-m="${k}">${M[k]}</button>`).join("");
+  $("modes").innerHTML=(st.rd?`<button class="pill on" id="rdClear">RCEM: ${RD[st.rd]} ✕</button>`:"")+Object.keys(M).map(k=>`<button class="pill ${st.mode===k?"on":""}" data-m="${k}">${M[k]}</button>`).join("");
+  const rc=$("rdClear");if(rc)rc.onclick=()=>{st.rd=null;chips();build()};
   $("domains").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{st.dom=b.dataset.d;chips();build()});
   $("modes").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;chips();build()})}
-function startPractice(d,m){st.dom=d;st.mode=m;chips();build();show("practice")}
+function startPractice(d,m,rd){st.dom=d;st.mode=m;st.rd=rd||null;chips();build();show("practice")}
 function pstats(){const l=QB.filter(q=>st.dom==="all"||q.d===st.dom);let c=0,w=0,p=0;
   l.forEach(q=>{const s=store[q.id];if(!s)return;if(s.r==="c")c++;else if(s.r==="w")w++;else p++});
   $("pstats").innerHTML=`<span>${st.dom==="all"?"All domains":DOM[st.dom]}: <b>${c+w+p}/${l.length}</b></span><span>✓ <b>${c}</b></span><span>½ <b>${p}</b></span><span>✗ <b>${w}</b></span>`;
@@ -660,7 +675,7 @@ function pstats(){const l=QB.filter(q=>st.dom==="all"||q.d===st.dom);let c=0,w=0
 function render(){pstats();const v=$("view");stopCd();
   if(!order.length){v.innerHTML=`<div class="card empty">${st.mode==="due"?"Nothing due right now. Try <b>Unseen</b>.":"Nothing here for this filter."}</div>`;return}
   const q=QB.find(x=>x.id===order[pos]),s=store[q.id];
-  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`;
+  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.rd.map(k=>RD[k].split(" ")[0].replace(/[\/,]/g,"")).join(" + ")}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`;
   if(q.t==="sba"){
     if(!perm||perm.q!==q.id)perm={q:q.id,p:shuffle(q.o.map((_,i)=>i))};const ca=perm.p.indexOf(q.a);
     if(recall&&!opened&&picked===null)h+=`<button class="btn ghost" id="openOpts">I've said my answer — show options</button>`;

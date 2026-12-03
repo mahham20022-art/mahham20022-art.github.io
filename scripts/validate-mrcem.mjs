@@ -24,6 +24,20 @@ for (const q of QB) {
     if (/\b(option|answer) [A-D]\b/i.test(q.e)) errs.push(`${q.id}: explanation refers to a lettered option (options are shuffled)`);
   } else if (!q.m) errs.push(`${q.id}: Say-it card missing model answer`);
 }
+// Item-writing gate: the correct option must not be a length giveaway.
+{ const S = QB.filter(q => q.t === "sba"); let longest = 0;
+  for (const q of S) { const L = q.o.map(o => o.length), c = L[q.a], mx = Math.max(...L);
+    if (c === mx && L.filter(x => x === mx).length === 1) longest++; }
+  const pct = Math.round(longest / S.length * 100);
+  console.log(`length cue: correct option is uniquely longest in ${longest}/${S.length} SBAs (${pct}%)`);
+  if (pct > 35) errs.push(`length cue too strong: correct answer is the longest option in ${pct}% of SBAs (max 35%)`);
+  for (const q of S) if (q.o.some(o => o.length > 90)) errs.push(`${q.id}: option over 90 characters — move detail into the explanation`);
+}
+if (ctx.window.RCEM) { const D = Object.keys(ctx.window.RCEM.domains);
+  for (const [id, tags] of Object.entries(ctx.window.RCEM.tags)) { if (!seen.has(id)) errs.push(`rcem.js tags unknown item ${id}`); for (const t of tags) if (!D.includes(t)) errs.push(`rcem.js: ${id} has unknown domain ${t}`); }
+  const covered = new Set(QB.flatMap(q => ctx.window.RCEM.tags[q.id] || [q.t === "sba" ? "reason" : "comm"]));
+  console.log("RCEM domains with items: " + D.map(d => d + (covered.has(d) ? "✓" : "✗")).join(" "));
+} else errs.push("rcem.js missing");
 const sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
 for (const f of JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1])) if (f !== "./" && !fs.existsSync(path.join(dir, f))) errs.push(`sw.js lists missing file ${f}`);
 if (!ctx.window.FW || !ctx.window.FW.length) errs.push("frameworks missing");
