@@ -44,7 +44,7 @@ else { const D = Object.keys(ctx.window.RCEM.domains), sid = new Set();
   for (const x of ctx.window.ST) {
     if (sid.has(x.id)) errs.push(`duplicate station ${x.id}`); sid.add(x.id);
     for (const f of ["k","t","role","brief","model","pearl","src"]) if (!x[f]) errs.push(`${x.id}: missing ${f}`);
-    if (!["Examination","Procedure","Teaching","Organisation"].includes(x.k)) errs.push(`${x.id}: unknown kind ${x.k}`);
+    if (!["Examination","Procedure","History","Teaching","Organisation"].includes(x.k)) errs.push(`${x.id}: unknown kind ${x.k}`);
     if (!x.check || x.check.length < 8) errs.push(`${x.id}: checklist needs >= 8 items`);
     if (!x.fails || !x.fails.length) errs.push(`${x.id}: needs at least one critical error`);
     for (const c of x.check || []) { if (!D.includes(c[0])) errs.push(`${x.id}: unknown domain ${c[0]}`); if (!x.rd.includes(c[0])) errs.push(`${x.id}: checklist domain ${c[0]} not in rd`); }

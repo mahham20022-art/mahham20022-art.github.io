@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MRCEM OSCE — The Clinical Exam Companion</title>
-<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 290 items across 13 domains, 14 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
+<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 290 items across 13 domains, 30 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
 <meta name="author" content="Dr Mohamed Najm">
 <meta name="theme-color" content="#0A1326">
 <meta name="color-scheme" content="dark">
@@ -498,6 +498,7 @@ function add(d,arr){arr.forEach(x=>{if(Array.isArray(x)){if(x[0]==="s")QB.push({
 <script src="data/history.js"></script>
 <script src="data/frameworks.js"></script>
 <script src="data/stations.js"></script>
+<script src="data/stations2.js"></script>
 <script src="data/rcem.js"></script>
 <script>
 "use strict";
@@ -751,7 +752,7 @@ function recBox(id,owner,label){const el=$(id);if(!el)return;if(!recOK()){el.inn
   const b=el.querySelector("[data-rec]");b.onclick=()=>{if(b.dataset.rec==="stop")recStop();else recStart(owner,()=>recBox(id,owner,label))}}
 
 // ---------- full stations
-const KIND=["Examination","Procedure","Teaching","Organisation"];
+const KIND=["Examination","Procedure","History","Teaching","Organisation"];
 let SS={v:"list"},SR=null;
 const stLast=id=>{const h=sth[id];return h&&h.length?h[h.length-1]:null};
 const stBest=id=>{const h=sth[id];return h&&h.length?Math.max(...h.map(x=>x.s)):null};
@@ -763,12 +764,12 @@ const scol=s=>s===null?"var(--mute)":s>=7?"var(--ok)":s>=5?"var(--warn)":"var(--
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function stRender(){const v=$("stnView");if(SS.v==="run"&&(!SR||SR.id!==SS.id))stStart(SS.id);if(SS.v==="run")return stRun(v);stList(v)}
 function stList(v){const f=SS.f||null,kf=SS.k||"all";
-  const L=ST.filter(x=>(kf==="all"||x.k===kf)&&(!f||x.rd.includes(f)));const nx=stNext(),done=ST.filter(x=>stLast(x.id)).length;
+  const L=ST.filter(x=>(kf==="all"||x.k===kf)&&(!f||x.rd.includes(f))).sort((a,b)=>KIND.indexOf(a.k)-KIND.indexOf(b.k));const nx=stNext(),done=ST.filter(x=>stLast(x.id)).length;
   let h=`<div class="greet" style="font-size:24px">Full stations<small>${ST.length} stations · ${done} attempted. 8 minutes, out loud, then score yourself by RCEM domain. The rubric is an educational one built for this app — not RCEM's mark scheme.</small></div>`;
-  if(nx&&!f&&kf==="all")h+=`<div class="card goldline"><div class="lbl" style="margin-top:0">Up next</div><div class="disp" style="font-size:18px;margin-top:4px">${esc(nx.t)}</div><div class="small">${nx.k} · ${nx.rd.map(rdShort).join(" + ")}${stLast(nx.id)?" · last "+stLast(nx.id).s+"/10":" · not tried yet"}</div><button class="btn" data-go="${nx.id}">Start — 1:00 reading time</button></div>`;
+  if(nx&&!f&&kf==="all")h+=`<div class="card goldline"><div class="lbl" style="margin-top:0">Up next</div><div class="disp" style="font-size:18px;margin-top:4px">${esc(nx.t)}</div><div class="small">${nx.k} station · marks ${nx.rd.map(rdShort).join(", ").toLowerCase()}${stLast(nx.id)?" · last "+stLast(nx.id).s+"/10":" · not tried yet"}</div><button class="btn" data-go="${nx.id}">Start — 1:00 reading time</button></div>`;
   h+=`<div class="scroller" style="margin-top:12px">${(f?`<button class="pill on" data-clr>RCEM: ${RD[f]} ✕</button>`:"")+["all",...KIND].map(k=>`<button class="pill ${kf===k?"on":""}" data-k="${k}">${k==="all"?"All":k} <small>${k==="all"?ST.length:ST.filter(x=>x.k===k).length}</small></button>`).join("")}</div>`;
   h+=`<div class="card" style="padding:4px 14px">`+(L.length?L.map(x=>{const l=stLast(x.id),b=stBest(x.id),n=(sth[x.id]||[]).length;
-    return `<div class="stl" data-go="${x.id}"><div class="n">${esc(x.t)}<small>${x.k} · ${x.rd.map(rdShort).join(" + ")}${n?` · ${n}× · best ${b}`:""}</small></div><span class="sc" style="color:${scol(l?l.s:null)}">${l?l.s:"–"}</span></div>`}).join(""):`<div class="small" style="padding:12px 0">No stations for this filter yet.</div>`)+`</div>`;
+    return `<div class="stl" data-go="${x.id}"><div class="n">${esc(x.t)}<small>${x.k}${x.rd.filter(k=>rdShort(k)!==x.k).length?" · also "+x.rd.filter(k=>rdShort(k)!==x.k).map(rdShort).join(", ").toLowerCase():""}${n?` · ${n}× · best ${b}`:""}</small></div><span class="sc" style="color:${scol(l?l.s:null)}">${l?l.s:"–"}</span></div>`}).join(""):`<div class="small" style="padding:12px 0">No stations for this filter yet.</div>`)+`</div>`;
   v.innerHTML=h;
   v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SS={v:"run",id:b.dataset.go};stRender();window.scrollTo(0,0)});
   v.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SS.k=b.dataset.k;stList(v)});
@@ -789,7 +790,7 @@ function stScore(){const x=SR.x,d={};x.rd.forEach(k=>{const it=x.check.map((c,i)
     d[k]=Math.round(10*10*it.filter(([,i])=>SR.tick.has(i)).length/it.length)/10});
   const ks=Object.keys(d);let s=ks.length?Math.round(10*ks.reduce((t,k)=>t+d[k],0)/ks.length)/10:0;
   if(SR.cf.size){s=Math.min(s,4);ks.forEach(k=>d[k]=Math.min(d[k],4))}return{s,d}}
-function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><span class="kt">${x.k} · ${x.rd.map(rdShort).join(" + ")}</span><a href="#" id="stExit" class="small">Exit station</a></div>
+function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><span class="kt">${x.k} · marks ${x.rd.map(rdShort).join(", ").toLowerCase()}</span><a href="#" id="stExit" class="small">Exit station</a></div>
   <div class="disp" style="font-size:21px;margin-top:8px">${esc(x.t)}</div>`;
   if(ph==="read"||ph==="live")h+=`<div class="sclock" id="sclock"><div><div class="t"></div><div class="ph"></div></div>${ph==="read"?`<button class="btn sm" id="stLive" style="width:auto;margin:0">Enter now</button>`:`<button class="btn sm" id="stEnd" style="width:auto;margin:0">End station</button>`}</div>`;
   if(ph==="read"||ph==="live")h+=`<details class="card" ${ph==="read"?"open":""}><summary class="lbl" style="margin:0;cursor:pointer">Candidate instructions</summary><div class="small" style="margin-top:8px">${esc(x.role)}</div><div class="brief" style="margin-top:8px">${esc(x.brief)}</div></details>`;
