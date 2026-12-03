@@ -44,13 +44,17 @@ else { const D = Object.keys(ctx.window.RCEM.domains), sid = new Set();
   for (const x of ctx.window.ST) {
     if (sid.has(x.id)) errs.push(`duplicate station ${x.id}`); sid.add(x.id);
     for (const f of ["k","t","role","brief","model","pearl","src"]) if (!x[f]) errs.push(`${x.id}: missing ${f}`);
-    if (!["Examination","Procedure","History","Teaching","Organisation"].includes(x.k)) errs.push(`${x.id}: unknown kind ${x.k}`);
+    if (!["History","Examination","Answer questions","Resus","Procedure","Paediatrics","Challenging situation","Teaching","Organisation"].includes(x.k)) errs.push(`${x.id}: unknown kind ${x.k}`);
     if (!x.check || x.check.length < 8) errs.push(`${x.id}: checklist needs >= 8 items`);
     if (!x.fails || !x.fails.length) errs.push(`${x.id}: needs at least one critical error`);
     for (const c of x.check || []) { if (!D.includes(c[0])) errs.push(`${x.id}: unknown domain ${c[0]}`); if (!x.rd.includes(c[0])) errs.push(`${x.id}: checklist domain ${c[0]} not in rd`); }
     for (const d of x.rd) if (!(x.check || []).some(c => c[0] === d)) errs.push(`${x.id}: domain ${d} has no checklist item`);
     for (const a of x.ask || []) if (!a[0] || !a[1]) errs.push(`${x.id}: empty examiner response`);
   }
+  const SS = ctx.window.RCEM.stSlo || {};
+  for (const x of ctx.window.ST) if (!SS[x.id] || !SS[x.id].length) errs.push(`${x.id}: no SLO mapping`); else for (const n of SS[x.id]) if (!ctx.window.RCEM.slo[n]) errs.push(`${x.id}: unknown SLO ${n}`);
+  for (const k in SS) if (!sid.has(k)) errs.push(`stSlo maps unknown station ${k}`);
+  for (const [n, c] of ctx.window.RCEM.blueprint) { const have = ctx.window.ST.filter(x => (SS[x.id] || [])[0] === n).length; console.log(`  SLO${n} ${ctx.window.RCEM.slo[n]}: blueprint ${c}, stations ${have}`); if (have < c + 1) errs.push(`SLO${n}: needs at least ${c + 1} stations for a varied circuit (has ${have})`); }
   const cov = new Set(ctx.window.ST.flatMap(x => x.rd));
   console.log(`${ctx.window.ST.length} stations; RCEM domains with stations: ` + D.map(d => d + (cov.has(d) ? "✓" : "✗")).join(" "));
 }

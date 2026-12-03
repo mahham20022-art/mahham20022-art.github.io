@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MRCEM OSCE — The Clinical Exam Companion</title>
-<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 310 items across 13 domains, 21 simulated 12-lead ECGs, 30 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
+<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 310 items across 13 domains, 21 simulated 12-lead ECGs, 41 full 8-minute stations mapped to the official RCEM blueprint, scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
 <meta name="author" content="Dr Mohamed Najm">
 <meta name="theme-color" content="#0A1326">
 <meta name="color-scheme" content="dark">
@@ -418,7 +418,7 @@ textarea{width:100%;height:150px;font:12.5px/1.4 ui-monospace,monospace;border:1
     <div class="card">
       <div class="tog"><span>Exam date</span><input type="date" id="exdate"></div>
       <label class="tog"><span>RCEM fee paid — place confirmed</span><span class="sw"><input type="checkbox" id="paid"><i></i></span></label>
-      <div class="small" style="margin-top:6px">Format (RCEM): 16 active stations × 8 minutes, 1 minute reading between stations, 2 rest stations, domain-based marking. Check your own candidate instructions for ID, venue and arrival time.</div>
+      <div class="small" style="margin-top:6px">Format (RCEM): 16 stations × 8 minutes, 1 minute reading between stations. Blueprint: 3 complex stable patient, 2 answer questions, 2 resus, 2 injured patient, 1 paediatric, 2 procedural, 2 complex/challenging situations, 2 supervise &amp; teach. Pass mark set each sitting by borderline regression + 1 SEM. Check your own candidate instructions for ID, venue and arrival time.</div>
     </div>
 
     <h2 class="sec">Send me your weak points</h2>
@@ -512,6 +512,7 @@ function add(d,arr){arr.forEach(x=>{if(Array.isArray(x)){if(x[0]==="s")QB.push({
 <script src="data/frameworks.js"></script>
 <script src="data/stations.js"></script>
 <script src="data/stations2.js"></script>
+<script src="data/stations3.js"></script>
 <script src="data/rcem.js"></script>
 <script>
 "use strict";
@@ -784,7 +785,8 @@ function recBox(id,owner,label){const el=$(id);if(!el)return;if(!recOK()){el.inn
   const b=el.querySelector("[data-rec]");b.onclick=()=>{if(b.dataset.rec==="stop")recStop();else recStart(owner,()=>recBox(id,owner,label))}}
 
 // ---------- full stations
-const KIND=["Examination","Procedure","History","Teaching","Organisation"];
+const KIND=["History","Examination","Answer questions","Resus","Procedure","Paediatrics","Challenging situation","Teaching","Organisation"];
+const SLO=window.RCEM.slo,BP=window.RCEM.blueprint;ST.forEach(x=>x.slo=window.RCEM.stSlo[x.id]||[]);
 let SS={v:"list"},SR=null;
 const stLast=id=>{const h=sth[id];return h&&h.length?h[h.length-1]:null};
 const stBest=id=>{const h=sth[id];return h&&h.length?Math.max(...h.map(x=>x.s)):null};
@@ -794,20 +796,56 @@ function stNext(){const un=ST.filter(x=>!stLast(x.id));
 const scol=s=>s===null?"var(--mute)":s>=7?"var(--ok)":s>=5?"var(--warn)":"var(--bad)";
 
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-function stRender(){const v=$("stnView");if(SS.v==="run"&&(!SR||SR.id!==SS.id))stStart(SS.id);if(SS.v==="run")return stRun(v);stList(v)}
-function stList(v){const f=SS.f||null,kf=SS.k||"all";
-  const L=ST.filter(x=>(kf==="all"||x.k===kf)&&(!f||x.rd.includes(f))).sort((a,b)=>KIND.indexOf(a.k)-KIND.indexOf(b.k));const nx=stNext(),done=ST.filter(x=>stLast(x.id)).length;
+let CIR=null;try{CIR=JSON.parse(ls("mrcem_circuit")||"null")}catch(e){CIR=null}
+const saveCir=()=>ls("mrcem_circuit",CIR?JSON.stringify(CIR):"null");
+function cirBuild(){const ids=[];BP.forEach(([n,c])=>{const pool=shuffle(ST.filter(x=>x.slo[0]===n)).sort((a,b)=>{const la=stLast(a.id),lb=stLast(b.id);return(la?la.s:-1)-(lb?lb.s:-1)});ids.push(...pool.slice(0,c).map(x=>x.id))});return shuffle(ids)}
+function cirStart(){CIR={ids:cirBuild(),i:0,res:{},at:Date.now()};saveCir();SS={v:"run",id:CIR.ids[0]};SR=null;stRender();window.scrollTo(0,0)}
+function stRender(){const v=$("stnView");if(SS.v==="report")return cirReport(v);
+  if(SS.v==="run"&&(!SR||SR.id!==SS.id)){stStart(SS.id);return stGo("read")}if(SS.v==="run")return stRun(v);stList(v)}
+function stList(v){const f=SS.f||null,kf=SS.k||"all",sf=SS.s||null;
+  const L=ST.filter(x=>(kf==="all"||x.k===kf)&&(!f||x.rd.includes(f))&&(!sf||x.slo.includes(sf))).sort((a,b)=>(a.slo[0]||9)-(b.slo[0]||9)||KIND.indexOf(a.k)-KIND.indexOf(b.k));const nx=stNext(),done=ST.filter(x=>stLast(x.id)).length;
   let h=`<div class="greet" style="font-size:24px">Full stations<small>${ST.length} stations · ${done} attempted. 8 minutes, out loud, then score yourself by RCEM domain. The rubric is an educational one built for this app — not RCEM's mark scheme.</small></div>`;
-  if(nx&&!f&&kf==="all")h+=`<div class="card goldline"><div class="lbl" style="margin-top:0">Up next</div><div class="disp" style="font-size:18px;margin-top:4px">${esc(nx.t)}</div><div class="small">${nx.k} station · marks ${nx.rd.map(rdShort).join(", ").toLowerCase()}${stLast(nx.id)?" · last "+stLast(nx.id).s+"/10":" · not tried yet"}</div><button class="btn" data-go="${nx.id}">Start — 1:00 reading time</button></div>`;
-  h+=`<div class="scroller" style="margin-top:12px">${(f?`<button class="pill on" data-clr>RCEM: ${RD[f]} ✕</button>`:"")+["all",...KIND].map(k=>`<button class="pill ${kf===k?"on":""}" data-k="${k}">${k==="all"?"All":k} <small>${k==="all"?ST.length:ST.filter(x=>x.k===k).length}</small></button>`).join("")}</div>`;
+  const live=CIR&&CIR.i<CIR.ids.length,fin=CIR&&CIR.i>=CIR.ids.length;
+  h+=`<div class="card goldline"><div class="lbl" style="margin-top:0">Full mock circuit</div>`+(live?`<div class="disp" style="font-size:18px;margin-top:4px">In progress — station ${CIR.i+1} of 16</div><div class="small">Picks up where you left off. ${Object.keys(CIR.res).length} scored so far.</div><div class="row" style="gap:8px"><button class="btn ghost" id="cirStop">Abandon</button><button class="btn" id="cirGo">Resume circuit</button></div>`
+    :`<div class="disp" style="font-size:18px;margin-top:4px">16 stations to the official RCEM blueprint</div><div class="small">3 complex stable · 2 answer questions · 2 resus · 2 injured · 1 paediatric · 2 procedural · 2 challenging situations · 2 supervise &amp; teach. About 2½ hours; pause any time. It favours stations you haven't tried or scored lowest on.</div>${fin?`<div class="small" style="margin-top:6px">Last circuit: <b>${cirTotal()}/160</b> · <a href="#" id="cirRep">view report</a></div>`:""}<button class="btn" id="cirNew">Start a mock circuit</button>`)+`</div>`;
+  if(nx&&!f&&!sf&&kf==="all")h+=`<div class="card"><div class="lbl" style="margin-top:0">Up next — single station</div><div class="disp" style="font-size:18px;margin-top:4px">${esc(nx.t)}</div><div class="small">SLO${nx.slo[0]} ${SLO[nx.slo[0]]} · marks ${nx.rd.map(rdShort).join(", ").toLowerCase()}${stLast(nx.id)?" · last "+stLast(nx.id).s+"/10":" · not tried yet"}</div><button class="btn" data-go="${nx.id}">Start — 1:00 reading time</button></div>`;
+  h+=`<h2 class="sec">Official blueprint coverage</h2><div class="card" style="padding:4px 14px">`+BP.map(([n,c])=>{const S=ST.filter(x=>x.slo[0]===n),a=S.filter(x=>stLast(x.id)),avg=a.length?a.reduce((t,x)=>t+stLast(x.id).s,0)/a.length:null;
+    return `<div class="stl" data-slo="${n}"><div class="n">SLO${n} · ${SLO[n]}<small>${c} in the exam · ${S.length} here · ${a.length} tried</small></div><span class="sc" style="color:${scol(avg)}">${avg===null?"–":avg.toFixed(1)}</span></div>`}).join("")+`</div>`;
+  h+=`<div class="scroller" style="margin-top:12px">${(f?`<button class="pill on" data-clr>RCEM: ${RD[f]} ✕</button>`:"")+(sf?`<button class="pill on" data-sclr>SLO${sf} ${SLO[sf]} ✕</button>`:"")+["all",...KIND].filter(k=>k==="all"||ST.some(x=>x.k===k)).map(k=>`<button class="pill ${kf===k?"on":""}" data-k="${k}">${k==="all"?"All":k} <small>${k==="all"?ST.length:ST.filter(x=>x.k===k).length}</small></button>`).join("")}</div>`;
   h+=`<div class="card" style="padding:4px 14px">`+(L.length?L.map(x=>{const l=stLast(x.id),b=stBest(x.id),n=(sth[x.id]||[]).length;
-    return `<div class="stl" data-go="${x.id}"><div class="n">${esc(x.t)}<small>${x.k}${x.rd.filter(k=>rdShort(k)!==x.k).length?" · also "+x.rd.filter(k=>rdShort(k)!==x.k).map(rdShort).join(", ").toLowerCase():""}${n?` · ${n}× · best ${b}`:""}</small></div><span class="sc" style="color:${scol(l?l.s:null)}">${l?l.s:"–"}</span></div>`}).join(""):`<div class="small" style="padding:12px 0">No stations for this filter yet.</div>`)+`</div>`;
+    return `<div class="stl" data-go="${x.id}"><div class="n">${esc(x.t)}<small>SLO${x.slo[0]} · ${x.k}${n?` · ${n}× · best ${b}`:""}</small></div><span class="sc" style="color:${scol(l?l.s:null)}">${l?l.s:"–"}</span></div>`}).join(""):`<div class="small" style="padding:12px 0">No stations for this filter yet.</div>`)+`</div>`;
   v.innerHTML=h;
-  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SS={v:"run",id:b.dataset.go};stRender();window.scrollTo(0,0)});
+  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SS={v:"run",id:b.dataset.go};SR=null;stRender();window.scrollTo(0,0)});
   v.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SS.k=b.dataset.k;stList(v)});
-  const c=v.querySelector("[data-clr]");if(c)c.onclick=()=>{SS.f=null;stList(v)}}
+  v.querySelectorAll("[data-slo]").forEach(b=>b.onclick=()=>{SS.s=+b.dataset.slo;SS.k="all";stList(v);const c=v.querySelector(".scroller");c&&c.scrollIntoView({behavior:"smooth",block:"start"})});
+  const c=v.querySelector("[data-clr]");if(c)c.onclick=()=>{SS.f=null;stList(v)};
+  const c2=v.querySelector("[data-sclr]");if(c2)c2.onclick=()=>{SS.s=null;stList(v)};
+  const cn=$("cirNew");if(cn)cn.onclick=cirStart;
+  const cg=$("cirGo");if(cg)cg.onclick=()=>{SS={v:"run",id:CIR.ids[CIR.i]};SR=null;stRender();window.scrollTo(0,0)};
+  const cs=$("cirStop");if(cs)cs.onclick=()=>{if(!confirm("Abandon this circuit? Station scores already saved stay in your history."))return;CIR=null;saveCir();stList(v)};
+  const cr=$("cirRep");if(cr)cr.onclick=e=>{e.preventDefault();SS={v:"report"};stRender()}}
+function cirTotal(){return Math.round(CIR.ids.reduce((t,id)=>t+(CIR.res[id]?CIR.res[id].s:0),0)*10)/10}
+function cirReport(v){if(!CIR){SS={v:"list"};return stRender()}const tot=cirTotal(),R=CIR.res;
+  const rows=CIR.ids.map(id=>{const x=ST.find(s=>s.id===id);return{x,r:R[id]}});
+  const bySlo=BP.map(([n])=>{const rr=rows.filter(o=>o.x.slo[0]===n&&o.r);return[n,rr.length?rr.reduce((t,o)=>t+o.r.s,0)/rr.length:null]});
+  const dom={};rows.forEach(o=>{if(!o.r)return;for(const k in o.r.d){(dom[k]=dom[k]||[]).push(o.r.d[k])}});
+  const low=rows.filter(o=>o.r).sort((a,b)=>a.r.s-b.r.s).slice(0,3),under=rows.filter(o=>o.r&&o.r.s<5).length;
+  let h=`<div class="row" style="justify-content:space-between;margin-top:4px"><span class="kt">Mock circuit report</span><a href="#" id="repBack" class="small">Back to stations</a></div>
+  <div class="card goldline" style="text-align:center"><div class="big" style="color:${scol(tot/16)}">${tot}<span style="font-size:22px;color:var(--mute)">/160</span></div><div class="small">${new Date(CIR.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})} · average ${(tot/16).toFixed(1)} per station · ${under} station${under===1?"":"s"} below 5/10</div></div>
+  <div class="card"><div class="small">RCEM sets the pass mark separately for each sitting: borderline regression plus one standard error of measurement, applied conjunctively. There is no fixed published number, so no app can tell you a pass mark. Use this as your own benchmark: every station 6/10 or better, and none below 5, is a strong position.</div></div>
+  <h2 class="sec">By blueprint area</h2><div class="card" style="padding:4px 14px">${bySlo.map(([n,a])=>`<div class="dsc"><span class="n">SLO${n} · ${SLO[n]}</span><b style="color:${scol(a)}">${a===null?"–":a.toFixed(1)}</b></div>`).join("")}</div>
+  <h2 class="sec">By RCEM marking domain</h2><div class="card" style="padding:4px 14px">${Object.keys(dom).map(k=>{const a=dom[k].reduce((t,x)=>t+x,0)/dom[k].length;return `<div class="dsc"><span class="n">${RD[k]}</span><div class="mb" style="width:90px"><i style="width:${a*10}%;background:${scol(a)}"></i></div><b style="color:${scol(a)}">${a.toFixed(1)}</b></div>`}).join("")}</div>
+  <h2 class="sec">Fix these first</h2><div class="card" style="padding:4px 14px">${low.map(o=>`<div class="stl" data-go="${o.x.id}"><div class="n">${esc(o.x.t)}<small>SLO${o.x.slo[0]} · tap to retry</small></div><span class="sc" style="color:${scol(o.r.s)}">${o.r.s}</span></div>`).join("")}</div>
+  <h2 class="sec">All 16 stations</h2><div class="card" style="padding:4px 14px">${rows.map((o,i)=>`<div class="dsc"><span class="n">${i+1}. ${esc(o.x.t)} <span class="small">SLO${o.x.slo[0]}</span></span><b style="color:${scol(o.r?o.r.s:null)}">${o.r?o.r.s:"–"}</b></div>`).join("")}</div>
+  <button class="btn" id="repCopy">Copy report for our chat</button><button class="btn ghost" id="repNew">Start a new circuit</button>`;
+  v.innerHTML=h;
+  $("repBack").onclick=e=>{e.preventDefault();SS={v:"list"};stRender()};
+  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SS={v:"run",id:b.dataset.go};SR=null;stRender();window.scrollTo(0,0)});
+  $("repNew").onclick=cirStart;
+  $("repCopy").onclick=()=>{const t=`MRCEM mock circuit ${new Date(CIR.at).toISOString().slice(0,10)}: ${tot}/160\n`+rows.map((o,i)=>`${i+1}. [SLO${o.x.slo[0]}] ${o.x.t}: ${o.r?o.r.s:"-"}/10${o.r&&o.r.cf?" (critical error)":""}`).join("\n");
+    try{navigator.clipboard.writeText(t).then(()=>toast("Copied — paste it in our chat"))}catch(e){toast("Copy not available")}}}
 function stStart(id){stStop();recDrop();const x=ST.find(s=>s.id===id);
-  SR={id,x,ph:"read",left:60,int:null,seen:new Set(),tick:new Set(),cf:new Set(),ord:shuffle(x.ask?x.ask.map((_,i)=>i):[]),t0:0,el:0}}
+  SR={id,x,cir:!!(CIR&&CIR.i<CIR.ids.length&&CIR.ids[CIR.i]===id),ph:"read",left:60,int:null,seen:new Set(),tick:new Set(),cf:new Set(),ord:shuffle(x.ask?x.ask.map((_,i)=>i):[]),t0:0,el:0}}
 function stStop(){if(SR&&SR.int){clearInterval(SR.int);SR.int=null}}
 function stGo(ph){stStop();SR.ph=ph;
   if(ph==="read"||ph==="live"){if(ph==="live"){SR.left=480;SR.t0=Date.now();vib(200)}
@@ -822,7 +860,7 @@ function stScore(){const x=SR.x,d={};x.rd.forEach(k=>{const it=x.check.map((c,i)
     d[k]=Math.round(10*10*it.filter(([,i])=>SR.tick.has(i)).length/it.length)/10});
   const ks=Object.keys(d);let s=ks.length?Math.round(10*ks.reduce((t,k)=>t+d[k],0)/ks.length)/10:0;
   if(SR.cf.size){s=Math.min(s,4);ks.forEach(k=>d[k]=Math.min(d[k],4))}return{s,d}}
-function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><span class="kt">${x.k} · marks ${x.rd.map(rdShort).join(", ").toLowerCase()}</span><a href="#" id="stExit" class="small">Exit station</a></div>
+function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><span class="kt">${SR.cir?"Circuit "+(CIR.i+1)+"/16 · ":""}SLO${x.slo[0]} · ${x.k}</span><a href="#" id="stExit" class="small">Exit station</a></div>
   <div class="disp" style="font-size:21px;margin-top:8px">${esc(x.t)}</div>`;
   if(ph==="read"||ph==="live")h+=`<div class="sclock" id="sclock"><div><div class="t"></div><div class="ph"></div></div>${ph==="read"?`<button class="btn sm" id="stLive" style="width:auto;margin:0">Enter now</button>`:`<button class="btn sm" id="stEnd" style="width:auto;margin:0">End station</button>`}</div>`;
   if(ph==="read"||ph==="live")h+=`<details class="card" ${ph==="read"?"open":""}><summary class="lbl" style="margin:0;cursor:pointer">Candidate instructions</summary><div class="small" style="margin-top:8px">${esc(x.role)}</div><div class="brief" style="margin-top:8px">${esc(x.brief)}</div></details>`;
@@ -840,7 +878,7 @@ function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-c
     const miss=x.check.filter((c,i)=>!SR.tick.has(i));
     if(miss.length)h+=`<h2 class="sec">What to add next time</h2><div class="card"><ul style="margin:0;padding-left:18px;color:var(--ink2);font-size:14.5px">${miss.map(c=>`<li style="margin:5px 0">${esc(c[1])}</li>`).join("")}</ul></div>`;
     h+=`<div class="card"><div class="pearl"><div class="q">${esc(x.pearl)}</div><div class="s">Examiner pearl</div></div></div>`;
-    h+=`<div class="rec" id="stRec"></div><div class="row" style="gap:8px"><button class="btn ghost" id="stAgain">Try again</button><button class="btn" id="stBack">Next station</button></div>`}
+    h+=`<div class="rec" id="stRec"></div>`+(SR.cir?`<div class="row" style="gap:8px"><button class="btn ghost" id="cirPause">Pause circuit</button><button class="btn" id="cirNext">${CIR.i+1>=CIR.ids.length?"See circuit report":"Next station ("+(CIR.i+2)+"/16)"}</button></div>`:`<div class="row" style="gap:8px"><button class="btn ghost" id="stAgain">Try again</button><button class="btn" id="stBack">Next station</button></div>`)}
   if(ph==="score"||ph==="done")h+=`<details class="card" ${ph==="done"?"":""}><summary class="lbl" style="margin:0;cursor:pointer">Outstanding candidate — model performance</summary><div class="model">${esc(x.model)}</div><div class="small">${esc(x.src)}</div></details>`;
   v.innerHTML=h;if(ph==="read"||ph==="live")stClock();
   recBox("stRec",x.id,ph==="score"||ph==="done"?"Record a second take":"Record this station");
@@ -850,8 +888,10 @@ function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-c
   v.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const i=+b.dataset.a;SR.seen.add(i);b.classList.add("on");if(!b.querySelector(".f"))b.insertAdjacentHTML("beforeend",`<span class="f">${esc(x.ask[i][1])}</span>`)});
   v.querySelectorAll("[data-c]").forEach(b=>b.onchange=()=>{const i=+b.dataset.c;b.checked?SR.tick.add(i):SR.tick.delete(i)});
   v.querySelectorAll("[data-f]").forEach(b=>b.onchange=()=>{const i=+b.dataset.f;b.checked?SR.cf.add(i):SR.cf.delete(i)});
-  const sv=$("stSave");if(sv)sv.onclick=()=>{const r=stScore();SR.res=r;(sth[x.id]=sth[x.id]||[]).push({at:Date.now(),s:r.s,d:r.d,cf:SR.cf.size,t:Math.min(480,SR.el||0)});td().st++;save();SR.ph="done";stRun(v);window.scrollTo(0,0)};
-  const ag=$("stAgain");if(ag)ag.onclick=()=>{stStart(x.id);stRun(v);window.scrollTo(0,0)};
+  const sv=$("stSave");if(sv)sv.onclick=()=>{const r=stScore();SR.res=r;(sth[x.id]=sth[x.id]||[]).push({at:Date.now(),s:r.s,d:r.d,cf:SR.cf.size,t:Math.min(480,SR.el||0)});td().st++;save();if(SR.cir){CIR.res[x.id]=r;saveCir()}SR.ph="done";stRun(v);window.scrollTo(0,0)};
+  const cnx=$("cirNext");if(cnx)cnx.onclick=()=>{recDrop();CIR.i++;saveCir();SR=null;SS=CIR.i>=CIR.ids.length?{v:"report"}:{v:"run",id:CIR.ids[CIR.i]};stRender();window.scrollTo(0,0)};
+  const cps=$("cirPause");if(cps)cps.onclick=()=>{recDrop();CIR.i++;saveCir();SR=null;SS={v:"list"};stRender();window.scrollTo(0,0)};
+  const ag=$("stAgain");if(ag)ag.onclick=()=>{stStart(x.id);stGo("read");window.scrollTo(0,0)};
   const bk=$("stBack");if(bk)bk.onclick=()=>{const n=stNext();recDrop();SR=null;SS=n&&n.id!==x.id?{v:"run",id:n.id}:{v:"list"};stRender();window.scrollTo(0,0)}}
 
 // ---------- frameworks
