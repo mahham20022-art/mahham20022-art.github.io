@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MRCEM OSCE — The Clinical Exam Companion</title>
-<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 290 items across 13 domains, Say-it communication cards, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
+<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 290 items across 13 domains, 14 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
 <meta name="author" content="Dr Mohamed Najm">
 <meta name="theme-color" content="#0A1326">
 <meta name="color-scheme" content="dark">
@@ -63,6 +63,31 @@ a{color:var(--gold2)}
 .tabbar button{flex:1;border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;cursor:pointer}
 .tabbar svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--gold2)}
+/* ===== stations ===== */
+.stl{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
+.stl:first-child{border-top:0}
+.stl .n{flex:1;font-size:15px}.stl .n small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.stl .sc{font-family:"Inter Display",Inter,sans-serif;font-weight:700;font-size:18px;min-width:44px;text-align:right}
+.brief{white-space:pre-wrap;font-size:15.5px;line-height:1.55}
+.sclock{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:5;background:rgba(10,19,38,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:10px}
+.sclock .t{font-family:"Inter Display",Inter,sans-serif;font-weight:700;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sclock .ph{font-size:12px;color:var(--mute)}
+.sclock.warn .t{color:var(--warn)}.sclock.late .t{color:var(--bad)}
+.ask{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:rgba(255,255,255,.02);border-radius:12px;padding:11px 13px;margin:7px 0;font-size:14.5px;cursor:pointer;color:var(--ink2)}
+.ask b{color:var(--ink);font-weight:600}.ask.on{border-style:solid;border-color:rgba(212,175,55,.45);background:var(--golds)}
+.ask .f{display:block;margin-top:5px;color:var(--ink)}
+.ck{display:flex;gap:11px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink2);cursor:pointer}
+.ck input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--gold)}
+.ck.cf input{accent-color:var(--bad)}
+.dsc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.dsc:first-child{border-top:0}.dsc .n{flex:1}.dsc b{font-family:"Inter Display",Inter,sans-serif;font-size:17px}
+.big{font-family:"Inter Display",Inter,sans-serif;font-weight:700;font-size:52px;line-height:1;text-align:center;margin:6px 0 2px}
+.rec{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.rec .btn{width:auto;margin:0;padding:9px 14px;font-size:13.5px}
+.rec audio{width:100%;height:36px;margin-top:4px}
+.recdot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.25}}
+.kt{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute)}
 body.inpr .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .pnav{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:19;padding:0 16px}
 .pnav .in{max-width:680px;margin:0 auto;display:flex;gap:8px}
@@ -418,6 +443,9 @@ textarea{width:100%;height:150px;font:12.5px/1.4 ui-monospace,monospace;border:1
     <div id="view"></div>
   </section>
 
+  <!-- ===================== STATIONS ===================== -->
+  <section id="stn" class="hide"><div id="stnView"></div></section>
+
   <!-- ===================== FRAMEWORKS ===================== -->
   <section id="fw" class="hide">
     <div class="greet" style="font-size:24px">Station frameworks<small>Adaptable structures, not scripts. Read one, then do the matching Say-it set.</small></div>
@@ -442,6 +470,7 @@ textarea{width:100%;height:150px;font:12.5px/1.4 ui-monospace,monospace;border:1
 <nav class="tabbar"><div class="in">
   <button data-t="home" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 3h4"/></svg>Today</button>
   <button data-t="practice"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v14H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/><path d="M9 8h6M9 11h4"/></svg>Practice</button>
+  <button data-t="stn"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h3M14 14h3"/></svg>Stations</button>
   <button data-t="fw"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg>Frameworks</button>
   <button data-t="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About</button>
 </div></nav>
@@ -468,16 +497,17 @@ function add(d,arr){arr.forEach(x=>{if(Array.isArray(x)){if(x[0]==="s")QB.push({
 <script src="data/comms.js"></script>
 <script src="data/history.js"></script>
 <script src="data/frameworks.js"></script>
+<script src="data/stations.js"></script>
 <script src="data/rcem.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const RD=window.RCEM.domains;QB.forEach(q=>{q.rd=window.RCEM.tags[q.id]||(q.t==="sba"?["reason"]:["comm"])});
+const RD=window.RCEM.domains;const RDS={reason:"Reasoning",practical:"Practical",comm:"Communication",teach:"Teaching",history:"History",org:"Organisation",exam:"Examination"};const rdShort=k=>RDS[k]||k;QB.forEach(q=>{q.rd=window.RCEM.tags[q.id]||(q.t==="sba"?["reason"]:["comm"])});
 const DOM={tox:"Toxicology",law:"Capacity & Law",resus:"Resus",paeds:"Paediatrics",obs:"Obs & Gynae",trauma:"Trauma",cardio:"Cardio & ECG",med:"Acute Medicine",env:"Environmental",neuro:"Neuro",psych:"Psychiatry",surg:"Surg / MSK / Eye / ENT",comms:"Communication & Ethics"};
 // framework suggested for each domain (index into FW by tag)
 const DFW={tox:"Self-harm",law:"Capacity",resus:"Resus",paeds:"History",obs:"BBN",trauma:"Resus",cardio:"Data",med:"SBAR",env:"Resus",neuro:"History",psych:"Self-harm",surg:"Consent",comms:"BBN"};
 const MODES={mix:"Smart mix",due:"Due",new:"Unseen",miss:"Missed / partial",sba:"SBA only",say:"Say-it only"};
-const K={store:"mrcem_bank_b1",date:"mrcem_exam_date",paid:"mrcem_paid",recall:"mrcem_recall",timed:"mrcem_timed",days:"mrcem_days",onb:"mrcem_onboarded"};
+const K={st:"mrcem_stations",store:"mrcem_bank_b1",date:"mrcem_exam_date",paid:"mrcem_paid",recall:"mrcem_recall",timed:"mrcem_timed",days:"mrcem_days",onb:"mrcem_onboarded"};
 const DAY=864e5,BOX=[0,0,1,3,7,14];
 const PEARLS=[
 "Underline the task verb. Assess, explain, manage, teach — the verb is the mark scheme.",
@@ -512,9 +542,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 // ---------- state
 let store={};try{store=JSON.parse(ls(K.store)||"{}")||{}}catch(e){store={}}
 for(const k in store){if(typeof store[k]==="string"){const r=store[k];store[k]={r,b:r==="c"?2:1,due:Date.now(),n:1}}}
+let sth={};try{sth=JSON.parse(ls(K.st)||"{}")||{}}catch(e){sth={}}
 let days={};try{days=JSON.parse(ls(K.days)||"{}")||{}}catch(e){days={}}
-const save=()=>{ls(K.store,JSON.stringify(store));ls(K.days,JSON.stringify(days))};
-const td=()=>days[today()]||(days[today()]={n:0,nw:0,say:0,fw:0});
+const save=()=>{ls(K.store,JSON.stringify(store));ls(K.days,JSON.stringify(days));ls(K.st,JSON.stringify(sth))};
+const td=()=>{const d=days[today()]||(days[today()]={n:0,nw:0,say:0,fw:0});if(d.st===undefined)d.st=0;return d};
 let recall=ls(K.recall)==="1",timed=ls(K.timed)==="1";
 function record(q,r){
   const p=store[q.id],isNew=!p;let b=(p&&p.b)||1;
@@ -528,8 +559,10 @@ function daysLeft(){const d=ls(K.date);if(!d)return null;return Math.ceil((new D
 // ---------- metrics
 function metrics(list){list=list||QB;let a=0,s=0,ret=0;list.forEach(q=>{const x=store[q.id];if(!x)return;a++;s+=x.r==="c"?1:x.r==="p"?.5:0;if(x.b>=3)ret++});
   const cov=list.length?a/list.length:0,acc=a?s/a:0,rt=a?ret/a:0;return{a,n:list.length,cov,acc,rt,ready:Math.round(100*cov*(.6*acc+.4*rt))}}
-function rcemMetrics(){const out={};Object.keys(RD).forEach(k=>{out[k]=metrics(QB.filter(q=>q.rd.includes(k)))});return out}
-function readiness(){const r=rcemMetrics(),ks=Object.keys(RD);return Math.round(ks.reduce((t,k)=>t+(r[k].n?r[k].ready:0),0)/ks.length)}
+function stMetrics(k){const S=ST.filter(x=>x.rd.includes(k));let a=0,sum=0;S.forEach(x=>{const h=sth[x.id];if(!h||!h.length)return;a++;const L=h[h.length-1];sum+=(L.d[k]!==undefined?L.d[k]:L.s)});return{n:S.length,a,avg:a?sum/a:0,ready:S.length?Math.round(10*(a/S.length)*(a?sum/a:0)):0}}
+function rcemMetrics(){const out={};Object.keys(RD).forEach(k=>{const m=metrics(QB.filter(q=>q.rd.includes(k))),s=stMetrics(k);m.st=s;
+  m.items=m.ready;if(m.n&&s.n)m.ready=Math.round(.5*m.ready+.5*s.ready);else if(s.n)m.ready=s.ready;out[k]=m});return out}
+function readiness(){const r=rcemMetrics(),ks=Object.keys(RD);return Math.round(ks.reduce((t,k)=>t+r[k].ready,0)/ks.length)}
 function plan(){const unseen=QB.filter(q=>!store[q.id]).length,due=QB.filter(q=>isDue(q.id)).length,dl=daysLeft();
   let nw=20;if(dl!==null&&dl>0){const avail=Math.max(1,dl-10);nw=Math.min(40,Math.max(10,Math.ceil(unseen/avail)))}if(!unseen)nw=0;
   return{unseen,due,nw,dl}}
@@ -565,10 +598,10 @@ function onboarding(){
 
 // ---------- tabs / routing
 let tab="home";
-function show(t){tab=t;["home","practice","fw","about"].forEach(s=>$(s).classList.toggle("hide",s!==t));
+function show(t){tab=t;["home","practice","stn","fw","about"].forEach(s=>$(s).classList.toggle("hide",s!==t));
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   $("pnav").classList.toggle("hide",t!=="practice");document.body.classList.toggle("inpr",t==="practice");
-  if(t==="home")home();if(t==="practice")render();if(t==="fw"){td().fw=1;save()}
+  if(t==="home")home();if(t==="practice")render();if(t==="fw"){td().fw=1;save()}if(t==="stn")stRender()
   if(location.hash!=="#"+t)history.replaceState(null,"","#"+t);window.scrollTo(0,0)}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 
@@ -582,8 +615,8 @@ function home(){
   $("kCov").textContent=Math.round(m.cov*100)+"%";$("mCov").style.width=m.cov*100+"%";
   $("kAcc").textContent=m.a?Math.round(m.acc*100)+"%":"–";$("mAcc").style.width=m.acc*100+"%";
   $("kRet").textContent=m.a?Math.round(m.rt*100)+"%":"–";$("mRet").style.width=m.rt*100+"%";
-  const empty=Object.keys(RD).filter(k=>!QB.some(q=>q.rd.includes(k)));
-  $("rdNote").innerHTML=`Readiness averages the <b>7 RCEM marking domains</b> — the way each station is scored. Per domain: coverage × (60% accuracy + 40% retained).`+(empty.length?` <span style="color:var(--warn)">${empty.length} domain${empty.length>1?"s have":" has"} no training items yet, so the ceiling today is ${Math.round(100*(7-empty.length)/7)}.</span>`:"");
+  const RM=rcemMetrics(),untried=Object.keys(RD).filter(k=>!RM[k].st.a&&!RM[k].a);
+  $("rdNote").innerHTML=`Readiness averages the <b>7 RCEM marking domains</b> — the way each station is scored. Each domain blends question items (coverage × accuracy and retention) with your latest full-station scores.`+(untried.length?` <span style="color:var(--warn)">Untouched: ${untried.map(rdShort).join(", ")}.</span>`:"");
   rcemCard();
   // mission
   const p=plan(),t=td(),goal=p.nw+Math.min(p.due+t.n-t.nw,60);
@@ -595,6 +628,7 @@ function home(){
     {done:p.due===0,t:p.due?`Clear ${p.due} due review${p.due>1?"s":""}`:"Reviews cleared",s:"Spaced repetition — the cards you're about to forget",go:()=>startPractice("all","due")},
     {done:t.nw>=p.nw,t:!p.nw?"Every item seen":t.nw>=p.nw?`${t.nw} new items today — target met`:`${p.nw-t.nw} new item${p.nw-t.nw===1?"":"s"} to go (target ${p.nw})`,s:p.dl?"Paced to finish the bank 10 days before the exam":"Set your exam date to pace this",go:()=>startPractice("all","new")},
     {done:t.say>=3,t:"3 timed Say-it stations",s:"Out loud, under the clock",go:()=>{timed=true;ls(K.timed,"1");startPractice("all","say")}},
+    {done:t.st>0,t:"1 full 8-minute station",s:stNext()?`Next up: ${stNext().t}`:"Out loud, on the clock, then score yourself",go:()=>{const n=stNext();SS=n?{v:"run",id:n.id}:{v:"list"};show("stn")}},
     {done:t.fw>0,t:"Read one framework",s:weakest?`Suggested for your weakest area: ${DOM[weakest.k]}`:"Start with the 1-minute reading routine",go:()=>{show("fw");setTimeout(()=>{const el=document.querySelector(`.fw[data-tag="${fwTag}"]`);if(el){el.open=true;el.scrollIntoView({block:"start",behavior:"smooth"})}},50)}}
   ];
   $("tasks").innerHTML=tasks.map((x,i)=>`<div class="task ${x.done?"done":""}"><span class="tick"></span><div class="tx">${x.t}<small>${x.s}</small></div>${x.done?"":`<button class="btn sm ghost" data-task="${i}">Go</button>`}</div>`).join("");
@@ -618,10 +652,12 @@ function home(){
   const d=ls(K.date);if(d)$("exdate").value=d;$("paid").checked=ls(K.paid)==="1";
 }
 function rcemCard(){const r=rcemMetrics();
-  $("rcemCard").innerHTML=Object.keys(RD).map(k=>{const x=r[k];const m=x.a?Math.round(x.acc*100):null;
-    const col=m===null?"var(--mute)":m>=80?"var(--ok)":m>=60?"var(--warn)":"var(--bad)";
-    return `<div class="wrow"><div class="n">${RD[k]}<small>${x.n?`${x.a}/${x.n} items · readiness ${x.ready}`:`<span style="color:var(--warn)">No stations yet — Phase 2</span>`}</small></div><span class="pct" style="color:${col}">${m===null?"–":m+"%"}</span>${x.n?`<button class="btn sm ghost" data-rd="${k}">Drill</button>`:""}</div>`}).join("");
-  $("rcemCard").querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>startPractice("all","drill",b.dataset.rd))}
+  $("rcemCard").innerHTML=Object.keys(RD).map(k=>{const x=r[k],s=x.st;const m=x.ready;const any=x.a||s.a;
+    const col=!any?"var(--mute)":m>=70?"var(--ok)":m>=50?"var(--warn)":"var(--bad)";
+    const bits=[];if(x.n)bits.push(`${x.a}/${x.n} items`);if(s.n)bits.push(`${s.a}/${s.n} stations${s.a?" · avg "+s.avg.toFixed(1)+"/10":""}`);
+    return `<div class="wrow"><div class="n">${RD[k]}<small>${bits.join(" · ")}</small></div><span class="pct" style="color:${col}">${any?m:"–"}</span>${x.n?`<button class="btn sm ghost" data-rd="${k}">Drill</button>`:`<button class="btn sm ghost" data-rds="${k}">Stations</button>`}</div>`}).join("");
+  $("rcemCard").querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>startPractice("all","drill",b.dataset.rd));
+  $("rcemCard").querySelectorAll("[data-rds]").forEach(b=>b.onclick=()=>{SS={v:"list",f:b.dataset.rds};show("stn")})}
 function weakList(){const out=[];Object.keys(DOM).forEach(k=>{const qs=QB.filter(q=>q.d===k),x=metrics(qs);if(x.a>=5)out.push({k,n:qs.length,a:x.a,m:Math.round(x.acc*100),miss:qs.filter(q=>store[q.id]&&store[q.id].r!=="c").length})});return out.sort((a,b)=>a.m-b.m)}
 $("exdate").onchange=e=>{ls(K.date,e.target.value);home()};
 $("paid").onchange=e=>{ls(K.paid,e.target.checked?"1":"0");toast(e.target.checked?"Place confirmed ✓":"Noted")};
@@ -675,26 +711,115 @@ function pstats(){const l=QB.filter(q=>st.dom==="all"||q.d===st.dom);let c=0,w=0
 function render(){pstats();const v=$("view");stopCd();
   if(!order.length){v.innerHTML=`<div class="card empty">${st.mode==="due"?"Nothing due right now. Try <b>Unseen</b>.":"Nothing here for this filter."}</div>`;return}
   const q=QB.find(x=>x.id===order[pos]),s=store[q.id];
-  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.rd.map(k=>RD[k].split(" ")[0].replace(/[\/,]/g,"")).join(" + ")}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`;
+  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.rd.map(rdShort).join(" + ")}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`;
   if(q.t==="sba"){
     if(!perm||perm.q!==q.id)perm={q:q.id,p:shuffle(q.o.map((_,i)=>i))};const ca=perm.p.indexOf(q.a);
     if(recall&&!opened&&picked===null)h+=`<button class="btn ghost" id="openOpts">I've said my answer — show options</button>`;
     else perm.p.forEach((oi,i)=>{let cl="opt";if(picked!==null){if(i===ca)cl+=" c";else if(i===picked)cl+=" w"}h+=`<button class="${cl}" data-i="${i}"><b>${String.fromCharCode(65+i)}</b>${esc(q.o[oi])}</button>`});
     if(picked!==null){const ok=picked===ca;h+=`<div class="verdict ${ok?"ok":"no"}">${ok?"Correct.":"Not quite — the answer is "+String.fromCharCode(65+ca)+"."}</div><div class="exp">${esc(q.e)}<span class="src">${esc(q.s||"")}</span></div>`}
   }else{
-    if(!shown){h+=timed?`<div class="cd"><div class="small" id="cdTxt">Speak now — 60 s</div><div class="bar"><i id="cdBar" style="width:100%"></i></div></div><button class="btn" id="reveal">Done — reveal model answer</button>`:`<button class="btn" id="reveal">I've said it — reveal model answer</button>`}
-    else{h+=`<div class="model">${esc(q.m)}</div><div class="exp">${esc(q.e)}</div><div class="rate"><button class="r1" data-r="c">Nailed it</button><button class="r2" data-r="p">Partial</button><button class="r3" data-r="w">Missed</button></div>`;
+    if(!shown){h+=timed?`<div class="cd"><div class="small" id="cdTxt">Speak now — 60 s</div><div class="bar"><i id="cdBar" style="width:100%"></i></div></div><button class="btn" id="reveal">Done — reveal model answer</button>`:`<button class="btn" id="reveal">I've said it — reveal model answer</button>`;h+=`<div class="rec" id="qRec"></div>`}
+    else{h+=`<div class="model">${esc(q.m)}</div><div class="exp">${esc(q.e)}</div><div class="rec" id="qRec"></div><div class="rate"><button class="r1" data-r="c">Nailed it</button><button class="r2" data-r="p">Partial</button><button class="r3" data-r="w">Missed</button></div>`;
       if(s&&s._now)h+=`<div class="small" style="margin-top:8px">Saved: ${{c:"Nailed it",p:"Partial",w:"Missed"}[s.r]} · next review ${s.b>=2?"in "+BOX[s.b]+" day"+(BOX[s.b]>1?"s":""):"later today"}</div>`}}
   h+="</div>";v.innerHTML=h;
   v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(picked!==null)return;picked=+b.dataset.i;record(q,picked===perm.p.indexOf(q.a)?"c":"w");render()});
   const oo=$("openOpts");if(oo)oo.onclick=()=>{opened=true;render()};
-  const r=$("reveal");if(r)r.onclick=()=>{shown=true;render()};
-  if(q.t==="say"&&!shown&&timed){let left=60;cd={int:setInterval(()=>{left--;const b=$("cdBar"),t=$("cdTxt");if(!b){stopCd();return}b.style.width=(left/60*100)+"%";t.textContent=left>10?`Speak now — ${left} s`:`${left} s — close it out`;if(left<=0){stopCd();vib(150);shown=true;render()}},1000)}}
+  const r=$("reveal");if(r)r.onclick=()=>{recStop();shown=true;render()};
+  if(q.t==="say"&&!shown&&timed){let left=60;cd={int:setInterval(()=>{left--;const b=$("cdBar"),t=$("cdTxt");if(!b){stopCd();return}b.style.width=(left/60*100)+"%";t.textContent=left>10?`Speak now — ${left} s`:`${left} s — close it out`;if(left<=0){stopCd();recStop();vib(150);shown=true;render()}},1000)}}
+  if(q.t==="say")recBox("qRec","q:"+q.id,shown?"Record another take":"Record your answer");
   v.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>{record(q,b.dataset.r);store[q.id]._now=1;render();delete store[q.id]._now})}
-function step(d){if(!order.length)return;pos=(pos+d+order.length)%order.length;reset();render();window.scrollTo(0,0)}
+function step(d){if(!order.length)return;recDrop();pos=(pos+d+order.length)%order.length;reset();render();window.scrollTo(0,0)}
 $("next").onclick=()=>step(1);$("prev").onclick=()=>step(-1);
 $("recall").onchange=e=>{recall=e.target.checked;ls(K.recall,recall?"1":"0");opened=false;render()};
 $("timed").onchange=e=>{timed=e.target.checked;ls(K.timed,timed?"1":"0");render()};
+
+// ---------- voice recorder (kept in memory only; nothing is uploaded or stored)
+const REC={mr:null,chunks:[],url:null,owner:null,t0:0};
+const recOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+async function recStart(owner,cb){
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(stream);REC.chunks=[];
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};
+    mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(REC.url)URL.revokeObjectURL(REC.url);REC.url=REC.chunks.length?URL.createObjectURL(new Blob(REC.chunks,{type:mr.mimeType||"audio/mp4"})):null;REC.mr=null;cb&&cb()};
+    mr.start(1000);REC.mr=mr;REC.owner=owner;REC.t0=Date.now();if(REC.url){URL.revokeObjectURL(REC.url);REC.url=null}cb&&cb();return true}
+  catch(e){toast("Microphone blocked — allow it in browser settings");return false}}
+function recStop(){if(REC.mr&&REC.mr.state!=="inactive")REC.mr.stop()}
+function recDrop(){recStop();if(REC.url){URL.revokeObjectURL(REC.url);REC.url=null}REC.owner=null}
+function recBox(id,owner,label){const el=$(id);if(!el)return;if(!recOK()){el.innerHTML="";return}
+  const on=REC.mr&&REC.owner===owner,has=REC.url&&REC.owner===owner&&!on;
+  el.innerHTML=on?`<span class="recdot"></span><span class="small">Recording…</span><button class="btn ghost" data-rec="stop">Stop</button>`
+    :`<button class="btn ghost" data-rec="go">🎙 ${has?"Record again":label||"Record yourself"}</button>`+(has?`<audio controls src="${REC.url}"></audio>`:"");
+  const b=el.querySelector("[data-rec]");b.onclick=()=>{if(b.dataset.rec==="stop")recStop();else recStart(owner,()=>recBox(id,owner,label))}}
+
+// ---------- full stations
+const KIND=["Examination","Procedure","Teaching","Organisation"];
+let SS={v:"list"},SR=null;
+const stLast=id=>{const h=sth[id];return h&&h.length?h[h.length-1]:null};
+const stBest=id=>{const h=sth[id];return h&&h.length?Math.max(...h.map(x=>x.s)):null};
+function stNext(){const un=ST.filter(x=>!stLast(x.id));
+  if(un.length){const cnt=k=>ST.filter(x=>x.k===k&&stLast(x.id)).length;return un.slice().sort((a,b)=>cnt(a.k)-cnt(b.k))[0]}
+  return ST.slice().sort((a,b)=>stLast(a.id).s-stLast(b.id).s||stLast(a.id).at-stLast(b.id).at)[0]}
+const scol=s=>s===null?"var(--mute)":s>=7?"var(--ok)":s>=5?"var(--warn)":"var(--bad)";
+
+const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function stRender(){const v=$("stnView");if(SS.v==="run"&&(!SR||SR.id!==SS.id))stStart(SS.id);if(SS.v==="run")return stRun(v);stList(v)}
+function stList(v){const f=SS.f||null,kf=SS.k||"all";
+  const L=ST.filter(x=>(kf==="all"||x.k===kf)&&(!f||x.rd.includes(f)));const nx=stNext(),done=ST.filter(x=>stLast(x.id)).length;
+  let h=`<div class="greet" style="font-size:24px">Full stations<small>${ST.length} stations · ${done} attempted. 8 minutes, out loud, then score yourself by RCEM domain. The rubric is an educational one built for this app — not RCEM's mark scheme.</small></div>`;
+  if(nx&&!f&&kf==="all")h+=`<div class="card goldline"><div class="lbl" style="margin-top:0">Up next</div><div class="disp" style="font-size:18px;margin-top:4px">${esc(nx.t)}</div><div class="small">${nx.k} · ${nx.rd.map(rdShort).join(" + ")}${stLast(nx.id)?" · last "+stLast(nx.id).s+"/10":" · not tried yet"}</div><button class="btn" data-go="${nx.id}">Start — 1:00 reading time</button></div>`;
+  h+=`<div class="scroller" style="margin-top:12px">${(f?`<button class="pill on" data-clr>RCEM: ${RD[f]} ✕</button>`:"")+["all",...KIND].map(k=>`<button class="pill ${kf===k?"on":""}" data-k="${k}">${k==="all"?"All":k} <small>${k==="all"?ST.length:ST.filter(x=>x.k===k).length}</small></button>`).join("")}</div>`;
+  h+=`<div class="card" style="padding:4px 14px">`+(L.length?L.map(x=>{const l=stLast(x.id),b=stBest(x.id),n=(sth[x.id]||[]).length;
+    return `<div class="stl" data-go="${x.id}"><div class="n">${esc(x.t)}<small>${x.k} · ${x.rd.map(rdShort).join(" + ")}${n?` · ${n}× · best ${b}`:""}</small></div><span class="sc" style="color:${scol(l?l.s:null)}">${l?l.s:"–"}</span></div>`}).join(""):`<div class="small" style="padding:12px 0">No stations for this filter yet.</div>`)+`</div>`;
+  v.innerHTML=h;
+  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SS={v:"run",id:b.dataset.go};stRender();window.scrollTo(0,0)});
+  v.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{SS.k=b.dataset.k;stList(v)});
+  const c=v.querySelector("[data-clr]");if(c)c.onclick=()=>{SS.f=null;stList(v)}}
+function stStart(id){stStop();recDrop();const x=ST.find(s=>s.id===id);
+  SR={id,x,ph:"read",left:60,int:null,seen:new Set(),tick:new Set(),cf:new Set(),ord:shuffle(x.ask?x.ask.map((_,i)=>i):[]),t0:0,el:0}}
+function stStop(){if(SR&&SR.int){clearInterval(SR.int);SR.int=null}}
+function stGo(ph){stStop();SR.ph=ph;
+  if(ph==="read"||ph==="live"){if(ph==="live"){SR.left=480;SR.t0=Date.now();vib(200)}
+    SR.int=setInterval(()=>{SR.left--;if(SR.ph==="live"){if(SR.left===120)vib(120);if(SR.left===60)vib([80,60,80])}
+      if(SR.left<=0){if(SR.ph==="read")return stGo("live");vib([200,100,200]);SR.el=480;recStop();return stGo("score")}stClock()},1000)}
+  if(ph==="score"&&!SR.el)SR.el=Math.round((Date.now()-SR.t0)/1000);
+  if(tab==="stn")stRun($("stnView"))}
+function stClock(){const c=$("sclock");if(!c)return;const L=SR.left;c.querySelector(".t").textContent=mmss(Math.max(0,L));
+  c.className="sclock"+(SR.ph==="live"&&L<=60?" late":SR.ph==="live"&&L<=120?" warn":"");
+  c.querySelector(".ph").textContent=SR.ph==="read"?"Reading time":L<=60?"Final minute — summarise & safety-net":L<=120?"Two minutes — start closing":"Station running"}
+function stScore(){const x=SR.x,d={};x.rd.forEach(k=>{const it=x.check.map((c,i)=>[c,i]).filter(([c])=>c[0]===k);if(!it.length)return;
+    d[k]=Math.round(10*10*it.filter(([,i])=>SR.tick.has(i)).length/it.length)/10});
+  const ks=Object.keys(d);let s=ks.length?Math.round(10*ks.reduce((t,k)=>t+d[k],0)/ks.length)/10:0;
+  if(SR.cf.size){s=Math.min(s,4);ks.forEach(k=>d[k]=Math.min(d[k],4))}return{s,d}}
+function stRun(v){const x=SR.x,ph=SR.ph;let h=`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px"><span class="kt">${x.k} · ${x.rd.map(rdShort).join(" + ")}</span><a href="#" id="stExit" class="small">Exit station</a></div>
+  <div class="disp" style="font-size:21px;margin-top:8px">${esc(x.t)}</div>`;
+  if(ph==="read"||ph==="live")h+=`<div class="sclock" id="sclock"><div><div class="t"></div><div class="ph"></div></div>${ph==="read"?`<button class="btn sm" id="stLive" style="width:auto;margin:0">Enter now</button>`:`<button class="btn sm" id="stEnd" style="width:auto;margin:0">End station</button>`}</div>`;
+  if(ph==="read"||ph==="live")h+=`<details class="card" ${ph==="read"?"open":""}><summary class="lbl" style="margin:0;cursor:pointer">Candidate instructions</summary><div class="small" style="margin-top:8px">${esc(x.role)}</div><div class="brief" style="margin-top:8px">${esc(x.brief)}</div></details>`;
+  if(ph==="read")h+=`<div class="card"><div class="small">Use the minute: underline the task verb, plan your opening line, name the one thing that could kill this patient, and decide how you'll close. Recording yourself is the closest thing to an examiner.</div><div class="rec" id="stRec"></div></div>`;
+  if(ph==="live"){h+=`<div class="card"><div class="rec" id="stRec" style="margin-top:0"></div></div>`;
+    if(x.ask&&x.ask.length)h+=`<div class="card"><div class="lbl" style="margin-top:0">Examiner responses</div><div class="small">Say what you're doing first, then tap it to hear what the examiner tells you. Shuffled, so it won't lead you.</div>${SR.ord.map(i=>{const a=x.ask[i],on=SR.seen.has(i);return `<button class="ask ${on?"on":""}" data-a="${i}"><b>${esc(a[0])}</b>${on?`<span class="f">${esc(a[1])}</span>`:""}</button>`}).join("")}</div>`}
+  if(ph==="score"){h+=`<div class="card goldline"><div class="disp">Score yourself — honestly</div><div class="small">${SR.el?"Time used: "+mmss(Math.min(480,SR.el))+". ":""}Tick only what you actually said or did. ${REC.url&&REC.owner===x.id?"Listen back first:":""}</div><div class="rec" id="stRec"></div></div>`;
+    x.rd.forEach(k=>{const it=x.check.map((c,i)=>[c,i]).filter(([c])=>c[0]===k);if(!it.length)return;
+      h+=`<h2 class="sec">${RD[k]}</h2><div class="card" style="padding:2px 14px">${it.map(([c,i])=>`<label class="ck"><input type="checkbox" data-c="${i}" ${SR.tick.has(i)?"checked":""}><span>${esc(c[1])}</span></label>`).join("")}</div>`});
+    h+=`<h2 class="sec" style="color:var(--bad)">Critical errors — tick any you made</h2><div class="card" style="padding:2px 14px">${x.fails.map((f,i)=>`<label class="ck cf"><input type="checkbox" data-f="${i}" ${SR.cf.has(i)?"checked":""}><span>${esc(f)}</span></label>`).join("")}<div class="small" style="padding:8px 0">Any critical error caps the station at 4/10 in this app's rubric.</div></div>`;
+    h+=`<button class="btn" id="stSave">Save score</button>`}
+  if(ph==="done"){const r=SR.res,prev=(sth[x.id]||[]).slice(-2,-1)[0];
+    h+=`<div class="card goldline" style="text-align:center"><div class="big" style="color:${scol(r.s)}">${r.s}<span style="font-size:22px;color:var(--mute)">/10</span></div><div class="small">${prev?(r.s>prev.s?"Up "+Math.round((r.s-prev.s)*10)/10+" from last time":r.s<prev.s?"Down "+Math.round((prev.s-r.s)*10)/10+" from last time":"Same as last time"):"First attempt — it's your baseline"}${SR.cf.size?` · <span style="color:var(--bad)">capped by a critical error</span>`:""}</div>
+      <div style="text-align:left;margin-top:10px">${Object.keys(r.d).map(k=>`<div class="dsc"><span class="n">${RD[k]}</span><div class="mb" style="width:90px"><i style="width:${r.d[k]*10}%;background:${scol(r.d[k])}"></i></div><b style="color:${scol(r.d[k])}">${r.d[k]}</b></div>`).join("")}</div></div>`;
+    const miss=x.check.filter((c,i)=>!SR.tick.has(i));
+    if(miss.length)h+=`<h2 class="sec">What to add next time</h2><div class="card"><ul style="margin:0;padding-left:18px;color:var(--ink2);font-size:14.5px">${miss.map(c=>`<li style="margin:5px 0">${esc(c[1])}</li>`).join("")}</ul></div>`;
+    h+=`<div class="card"><div class="pearl"><div class="q">${esc(x.pearl)}</div><div class="s">Examiner pearl</div></div></div>`;
+    h+=`<div class="rec" id="stRec"></div><div class="row" style="gap:8px"><button class="btn ghost" id="stAgain">Try again</button><button class="btn" id="stBack">Next station</button></div>`}
+  if(ph==="score"||ph==="done")h+=`<details class="card" ${ph==="done"?"":""}><summary class="lbl" style="margin:0;cursor:pointer">Outstanding candidate — model performance</summary><div class="model">${esc(x.model)}</div><div class="small">${esc(x.src)}</div></details>`;
+  v.innerHTML=h;if(ph==="read"||ph==="live")stClock();
+  recBox("stRec",x.id,ph==="score"||ph==="done"?"Record a second take":"Record this station");
+  $("stExit").onclick=e=>{e.preventDefault();if((ph==="live"||ph==="score")&&!confirm("Leave this station? This attempt won't be saved."))return;stStop();recStop();SR=null;SS={v:"list"};stRender()};
+  const lv=$("stLive");if(lv)lv.onclick=()=>stGo("live");
+  const en=$("stEnd");if(en)en.onclick=()=>{recStop();stGo("score")};
+  v.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const i=+b.dataset.a;SR.seen.add(i);b.classList.add("on");if(!b.querySelector(".f"))b.insertAdjacentHTML("beforeend",`<span class="f">${esc(x.ask[i][1])}</span>`)});
+  v.querySelectorAll("[data-c]").forEach(b=>b.onchange=()=>{const i=+b.dataset.c;b.checked?SR.tick.add(i):SR.tick.delete(i)});
+  v.querySelectorAll("[data-f]").forEach(b=>b.onchange=()=>{const i=+b.dataset.f;b.checked?SR.cf.add(i):SR.cf.delete(i)});
+  const sv=$("stSave");if(sv)sv.onclick=()=>{const r=stScore();SR.res=r;(sth[x.id]=sth[x.id]||[]).push({at:Date.now(),s:r.s,d:r.d,cf:SR.cf.size,t:Math.min(480,SR.el||0)});td().st++;save();SR.ph="done";stRun(v);window.scrollTo(0,0)};
+  const ag=$("stAgain");if(ag)ag.onclick=()=>{stStart(x.id);stRun(v);window.scrollTo(0,0)};
+  const bk=$("stBack");if(bk)bk.onclick=()=>{const n=stNext();recDrop();SR=null;SS=n&&n.id!==x.id?{v:"run",id:n.id}:{v:"list"};stRender();window.scrollTo(0,0)}}
 
 // ---------- frameworks
 function fws(){$("fwlist").innerHTML=FW.map(f=>`<details class="card fw" data-tag="${esc(f.tag)}"><summary>${esc(f.t)}<span class="tg">${esc(f.tag)}</span></summary>
@@ -706,10 +831,10 @@ function fws(){$("fwlist").innerHTML=FW.map(f=>`<details class="card fw" data-ta
 const dlg=$("dlg");
 $("reset").onclick=e=>{e.preventDefault();dlg.classList.add("on")};
 $("dNo").onclick=()=>dlg.classList.remove("on");
-$("dYes").onclick=()=>{store={};days={};save();dlg.classList.remove("on");build();toast("Progress cleared")};
+$("dYes").onclick=()=>{store={};days={};sth={};save();dlg.classList.remove("on");build();toast("Progress cleared")};
 $("replay").onclick=e=>{e.preventDefault();ss("mrcem_splash","");location.hash="#about";location.reload()};
 $("reob").onclick=e=>{e.preventDefault();ls(K.onb,"0");onboarding().then(()=>{chipsSync();home();show("home")})};
-$("aboutCount").textContent=`${QB.length} items (${QB.filter(q=>q.t==="say").length} Say-it cards) across ${Object.keys(DOM).length} domains, plus ${FW.length} station frameworks.`;
+$("aboutCount").textContent=`${QB.length} items (${QB.filter(q=>q.t==="say").length} Say-it cards) across ${Object.keys(DOM).length} domains, plus ${ST.length} full 8-minute stations and ${FW.length} station frameworks.`;
 
 // ---------- install / sw
 const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;let deferred=null;
@@ -721,11 +846,12 @@ if(!standalone){const box=$("installBox"),txt=$("installTxt"),btn=$("installBtn"
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 // ---------- backup
-$("expBtn").onclick=()=>{const data={app:"mrcem-osce",v:2,date:new Date().toISOString(),store,days,exam:ls(K.date),paid:ls(K.paid)};
+$("expBtn").onclick=()=>{const data={app:"mrcem-osce",v:2,date:new Date().toISOString(),store,days,sth,exam:ls(K.date),paid:ls(K.paid)};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="mrcem-progress-"+today()+".json";document.body.appendChild(a);a.click();a.remove();$("bkMsg").textContent="Backup saved ("+Object.keys(store).length+" items)."};
 $("impFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="mrcem-osce"||!d.store)throw 0;for(const k in d.store){const a=store[k],b=d.store[k];if(!a||(b.n||0)>(a.n||0))store[k]=b}
     if(d.days)for(const k in d.days){if(!days[k]||(d.days[k].n||0)>(days[k].n||0))days[k]=d.days[k]}
+    if(d.sth)for(const k in d.sth){const a=sth[k]||[],seen=new Set(a.map(x=>x.at));d.sth[k].forEach(x=>{if(!seen.has(x.at))a.push(x)});a.sort((x,y)=>x.at-y.at);sth[k]=a}
     if(d.exam)ls(K.date,d.exam);if(d.paid)ls(K.paid,d.paid);save();build();home();$("bkMsg").textContent="Imported — progress merged."}catch(x){$("bkMsg").textContent="That file isn't a valid MRCEM backup."}};r.readAsText(f);e.target.value=""};
 
 // ---------- boot
@@ -733,9 +859,9 @@ function chipsSync(){$("recall").checked=recall;$("timed").checked=timed}
 save();chipsSync();chips();build();fws();tDraw();home();
 const route=(location.hash||"").slice(1);
 splash(false).then(onboarding).then(()=>{chipsSync();
-  if(route==="due")startPractice("all","due");else if(route==="timer"){show("home");setTimeout(()=>$("timerCard").scrollIntoView({block:"center"}),60)}
-  else show(["practice","fw","about"].includes(route)?route:"home")});
-window.addEventListener("hashchange",()=>{const r=location.hash.slice(1);if(["home","practice","fw","about"].includes(r)&&r!==tab)show(r)});
+  if(route==="due")startPractice("all","due");else if(route==="stn"){show("stn")}else if(route==="timer"){show("home");setTimeout(()=>$("timerCard").scrollIntoView({block:"center"}),60)}
+  else show(["practice","stn","fw","about"].includes(route)?route:"home")});
+window.addEventListener("hashchange",()=>{const r=location.hash.slice(1);if(["home","practice","stn","fw","about"].includes(r)&&r!==tab)show(r)});
 </script>
 </body>
 </html>

@@ -21,6 +21,7 @@
   ],
   "shortcuts": [
     {"name": "Review due cards", "short_name": "Due", "url": "./#due", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Full 8-minute station", "short_name": "Station", "url": "./#stn", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]},
     {"name": "Station clock", "short_name": "Clock", "url": "./#timer", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]},
     {"name": "Frameworks", "short_name": "Frameworks", "url": "./#fw", "icons": [{"src": "img/icon-192.png", "sizes": "192x192"}]}
   ]

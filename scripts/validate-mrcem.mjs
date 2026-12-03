@@ -38,6 +38,22 @@ if (ctx.window.RCEM) { const D = Object.keys(ctx.window.RCEM.domains);
   const covered = new Set(QB.flatMap(q => ctx.window.RCEM.tags[q.id] || [q.t === "sba" ? "reason" : "comm"]));
   console.log("RCEM domains with items: " + D.map(d => d + (covered.has(d) ? "✓" : "✗")).join(" "));
 } else errs.push("rcem.js missing");
+// Full stations: structure, domains, and every RCEM domain a station claims must be scored by its checklist.
+if (!Array.isArray(ctx.window.ST) || !ctx.window.ST.length) errs.push("stations.js missing");
+else { const D = Object.keys(ctx.window.RCEM.domains), sid = new Set();
+  for (const x of ctx.window.ST) {
+    if (sid.has(x.id)) errs.push(`duplicate station ${x.id}`); sid.add(x.id);
+    for (const f of ["k","t","role","brief","model","pearl","src"]) if (!x[f]) errs.push(`${x.id}: missing ${f}`);
+    if (!["Examination","Procedure","Teaching","Organisation"].includes(x.k)) errs.push(`${x.id}: unknown kind ${x.k}`);
+    if (!x.check || x.check.length < 8) errs.push(`${x.id}: checklist needs >= 8 items`);
+    if (!x.fails || !x.fails.length) errs.push(`${x.id}: needs at least one critical error`);
+    for (const c of x.check || []) { if (!D.includes(c[0])) errs.push(`${x.id}: unknown domain ${c[0]}`); if (!x.rd.includes(c[0])) errs.push(`${x.id}: checklist domain ${c[0]} not in rd`); }
+    for (const d of x.rd) if (!(x.check || []).some(c => c[0] === d)) errs.push(`${x.id}: domain ${d} has no checklist item`);
+    for (const a of x.ask || []) if (!a[0] || !a[1]) errs.push(`${x.id}: empty examiner response`);
+  }
+  const cov = new Set(ctx.window.ST.flatMap(x => x.rd));
+  console.log(`${ctx.window.ST.length} stations; RCEM domains with stations: ` + D.map(d => d + (cov.has(d) ? "✓" : "✗")).join(" "));
+}
 const sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
 for (const f of JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1])) if (f !== "./" && !fs.existsSync(path.join(dir, f))) errs.push(`sw.js lists missing file ${f}`);
 if (!ctx.window.FW || !ctx.window.FW.length) errs.push("frameworks missing");
