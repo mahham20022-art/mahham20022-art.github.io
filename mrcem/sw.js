@@ -1,11 +1,12 @@
 // Offline cache. Bump VERSION whenever any file changes so installed copies refresh.
-const VERSION = "mrcem-v3.3.0";
+const VERSION = "mrcem-v3.4.0";
 const FILES = [
   "./",
   "./brand/mark-maskable.svg",
   "./brand/mark-square.svg",
   "./brand/mark.svg",
   "./data/cardio.js",
+  "./data/ecg_cases.js",
   "./data/comms.js",
   "./data/core.js",
   "./data/frameworks.js",
@@ -20,6 +21,7 @@ const FILES = [
   "./data/stations2.js",
   "./data/surg.js",
   "./data/trauma.js",
+  "./ecg.js",
   "./fonts/GFSBaskerville.otf",
   "./fonts/Inter-latin.woff2",
   "./fonts/InterDisplay-Bold.woff",

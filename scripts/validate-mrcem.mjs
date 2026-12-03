@@ -9,7 +9,7 @@ ctx.add = (d, arr) => arr.forEach(x => {
 });
 vm.createContext(ctx);
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
-const srcs = [...html.matchAll(/<script src="(data\/[^"]+)"><\/script>/g)].map(m => m[1]);
+const srcs = [...html.matchAll(/<script src="((?:data\/)?[^"]+\.js)"><\/script>/g)].map(m => m[1]);
 for (const s of srcs) vm.runInContext(fs.readFileSync(path.join(dir, s), "utf8"), ctx, { filename: s });
 const DOMAINS = ["tox","law","resus","paeds","obs","trauma","cardio","med","env","neuro","psych","surg","comms"];
 const errs = []; const seen = new Set();
@@ -54,6 +54,8 @@ else { const D = Object.keys(ctx.window.RCEM.domains), sid = new Set();
   const cov = new Set(ctx.window.ST.flatMap(x => x.rd));
   console.log(`${ctx.window.ST.length} stations; RCEM domains with stations: ` + D.map(d => d + (cov.has(d) ? "✓" : "✗")).join(" "));
 }
+// ECG cases must render to finite coordinates.
+if (ctx.window.ECG) { let n = 0; for (const q of QB) if (q.ecg) { n++; const svg = ctx.window.ECG.svg(q.ecg); if (/NaN|Infinity|undefined/.test(svg)) errs.push(`${q.id}: ECG renders invalid values`); } console.log(`${n} ECGs render cleanly`); }
 const sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
 for (const f of JSON.parse(sw.match(/const FILES = (\[[\s\S]*?\]);/)[1])) if (f !== "./" && !fs.existsSync(path.join(dir, f))) errs.push(`sw.js lists missing file ${f}`);
 if (!ctx.window.FW || !ctx.window.FW.length) errs.push("frameworks missing");

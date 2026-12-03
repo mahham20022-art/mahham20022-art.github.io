@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MRCEM OSCE — The Clinical Exam Companion</title>
-<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 290 items across 13 domains, 30 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
+<meta name="description" content="Independent MRCEM OSCE study companion by Dr Najm: 310 items across 13 domains, 21 simulated 12-lead ECGs, 30 full 8-minute stations scored by RCEM domain, Say-it cards with voice recording, station frameworks, an 8-minute station timer and spaced repetition. Works offline.">
 <meta name="author" content="Dr Mohamed Najm">
 <meta name="theme-color" content="#0A1326">
 <meta name="color-scheme" content="dark">
@@ -63,6 +63,14 @@ a{color:var(--gold2)}
 .tabbar button{flex:1;border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;cursor:pointer}
 .tabbar svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--gold2)}
+/* ===== ECG ===== */
+.ecgbox{margin:4px -4px 12px;border-radius:10px;overflow-x:auto;background:#FFF8F3;-webkit-overflow-scrolling:touch;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.ecgbox svg{display:block;width:100%;height:auto}
+.ecgbox.zoom svg{width:260%}
+.ecgbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mute);margin-top:2px}
+.ecgbar button{border:1px solid var(--line);background:var(--card);color:var(--gold2);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+/* ===== trend ===== */
+.trend svg{display:block;width:100%;height:auto}
 /* ===== stations ===== */
 .stl{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
 .stl:first-child{border-top:0}
@@ -386,6 +394,9 @@ textarea{width:100%;height:150px;font:12.5px/1.4 ui-monospace,monospace;border:1
       <div class="pearl"><div class="q" id="pearl"></div><div class="s">Examiner pearl · today</div></div>
     </div>
 
+    <h2 class="sec">Your trend · last 14 days</h2>
+    <div class="card trend" id="trend"></div>
+
     <h2 class="sec">Weakest areas</h2>
     <div class="card" id="weak"></div>
 
@@ -496,6 +507,8 @@ function add(d,arr){arr.forEach(x=>{if(Array.isArray(x)){if(x[0]==="s")QB.push({
 <script src="data/surg.js"></script>
 <script src="data/comms.js"></script>
 <script src="data/history.js"></script>
+<script src="ecg.js"></script>
+<script src="data/ecg_cases.js"></script>
 <script src="data/frameworks.js"></script>
 <script src="data/stations.js"></script>
 <script src="data/stations2.js"></script>
@@ -507,7 +520,7 @@ const RD=window.RCEM.domains;const RDS={reason:"Reasoning",practical:"Practical"
 const DOM={tox:"Toxicology",law:"Capacity & Law",resus:"Resus",paeds:"Paediatrics",obs:"Obs & Gynae",trauma:"Trauma",cardio:"Cardio & ECG",med:"Acute Medicine",env:"Environmental",neuro:"Neuro",psych:"Psychiatry",surg:"Surg / MSK / Eye / ENT",comms:"Communication & Ethics"};
 // framework suggested for each domain (index into FW by tag)
 const DFW={tox:"Self-harm",law:"Capacity",resus:"Resus",paeds:"History",obs:"BBN",trauma:"Resus",cardio:"Data",med:"SBAR",env:"Resus",neuro:"History",psych:"Self-harm",surg:"Consent",comms:"BBN"};
-const MODES={mix:"Smart mix",due:"Due",new:"Unseen",miss:"Missed / partial",sba:"SBA only",say:"Say-it only"};
+const MODES={mix:"Smart mix",due:"Due",new:"Unseen",miss:"Missed / partial",ecg:"ECGs",sba:"SBA only",say:"Say-it only"};
 const K={st:"mrcem_stations",store:"mrcem_bank_b1",date:"mrcem_exam_date",paid:"mrcem_paid",recall:"mrcem_recall",timed:"mrcem_timed",days:"mrcem_days",onb:"mrcem_onboarded"};
 const DAY=864e5,BOX=[0,0,1,3,7,14];
 const PEARLS=[
@@ -552,7 +565,7 @@ function record(q,r){
   const p=store[q.id],isNew=!p;let b=(p&&p.b)||1;
   if(r==="c")b=Math.min(5,b+1);else if(r==="w")b=1;
   store[q.id]={r,b,n:((p&&p.n)||0)+1,due:Date.now()+BOX[b]*DAY+(r==="c"?0:10*60e3)};
-  const t=td();t.n++;if(isNew)t.nw++;if(q.t==="say")t.say++;save();
+  const t=td();t.n++;t.c=(t.c||0)+(r==="c"?1:r==="p"?.5:0);if(isNew)t.nw++;if(q.t==="say")t.say++;save();
 }
 const isDue=id=>store[id]&&store[id].due<=Date.now();
 function daysLeft(){const d=ls(K.date);if(!d)return null;return Math.ceil((new Date(d+"T09:00:00")-Date.now())/DAY)}
@@ -638,6 +651,7 @@ function home(){
   let st="",run=0;for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*DAY),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");st+=`<i class="${days[k]&&days[k].n>=10?"on":""}" title="${k}"></i>`}
   for(let i=0;;i++){const d=new Date(Date.now()-i*DAY),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(days[k]&&days[k].n>=10)run++;else if(i>0)break;if(i>400)break}
   $("streak").innerHTML=st+`<span class="small" style="margin-left:6px">${run} day streak · 10+ a day counts</span>`;
+  trend();
   // pearl
   const di=Math.floor(Date.now()/DAY);$("pearl").textContent=PEARLS[di%PEARLS.length];
   // weakest
@@ -652,6 +666,20 @@ function home(){
   $("dtab").innerHTML=tb;$("dtab").querySelectorAll("tr[data-d]").forEach(r=>r.onclick=()=>startPractice(r.dataset.d,"mix"));
   const d=ls(K.date);if(d)$("exdate").value=d;$("paid").checked=ls(K.paid)==="1";
 }
+function trend(){const N=14,W=320,H=120,bw=W/N,dd=[];let mx=10;
+  for(let i=N-1;i>=0;i--){const d=new Date(Date.now()-i*DAY),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),x=days[k]||{};
+    const sc=[];for(const id in sth)sth[id].forEach(a=>{const ad=new Date(a.at);if(ad.toDateString()===d.toDateString())sc.push(a.s)});
+    dd.push({n:x.n||0,acc:x.n&&x.c!==undefined?x.c/x.n:null,st:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null,lab:d.getDate()});mx=Math.max(mx,x.n||0)}
+  let svg=`<svg viewBox="0 0 ${W} ${H+18}"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#22355A"/>`;
+  dd.forEach((v,i)=>{const h=v.n/mx*(H-20),x=i*bw;if(v.n)svg+=`<rect x="${x+bw*.2}" y="${H-h}" width="${bw*.6}" height="${h}" rx="2" fill="rgba(212,175,55,.35)"><title>${v.n} answered</title></rect>`;
+    svg+=`<text x="${x+bw/2}" y="${H+13}" text-anchor="middle" font-size="9" fill="#93A0B9">${v.lab}</text>`;
+    if(v.st!==null)svg+=`<rect x="${x+bw/2-4}" y="${H-v.st/10*(H-20)-4}" width="8" height="8" transform="rotate(45 ${x+bw/2} ${H-v.st/10*(H-20)})" fill="#F0D58C"><title>station ${v.st.toFixed(1)}/10</title></rect>`});
+  const pts=dd.map((v,i)=>v.acc===null?null:[i*bw+bw/2,H-v.acc*(H-20)]).filter(Boolean);
+  if(pts.length>1)svg+=`<polyline points="${pts.map(p=>p.map(x=>x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#5CC9A7" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach(p=>svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#5CC9A7"/>`);
+  svg+="</svg>";
+  const tot=dd.reduce((a,v)=>a+v.n,0),acc=dd.filter(v=>v.acc!==null);
+  $("trend").innerHTML=tot?svg+`<div class="small" style="margin-top:6px"><span style="color:var(--gold2)">▮</span> items answered · <span style="color:var(--ok)">●</span> accuracy · <span style="color:var(--gold2)">◆</span> station score /10 &nbsp;·&nbsp; ${tot} items in 14 days${acc.length?" · latest accuracy "+Math.round(acc[acc.length-1].acc*100)+"%":""}</div>`:`<div class="small">Your daily volume, accuracy and station scores will chart here once you start.</div>`}
 function rcemCard(){const r=rcemMetrics();
   $("rcemCard").innerHTML=Object.keys(RD).map(k=>{const x=r[k],s=x.st;const m=x.ready;const any=x.a||s.a;
     const col=!any?"var(--mute)":m>=70?"var(--ok)":m>=50?"var(--warn)":"var(--bad)";
@@ -687,7 +715,7 @@ $("treset").onclick=()=>{clearInterval(T.int);T={phase:0,left:60,int:null};$("ts
 let st={dom:"all",mode:"mix",rd:null},order=[],pos=0,shown=false,picked=null,perm=null,opened=false,cd=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function pool(){let l=QB.filter(q=>(st.dom==="all"||q.d===st.dom)&&(!st.rd||q.rd.includes(st.rd)));
-  if(st.mode==="sba")l=l.filter(q=>q.t==="sba");if(st.mode==="say")l=l.filter(q=>q.t==="say");
+  if(st.mode==="sba")l=l.filter(q=>q.t==="sba");if(st.mode==="ecg")l=l.filter(q=>q.ecg);if(st.mode==="say")l=l.filter(q=>q.t==="say");
   if(st.mode==="miss")l=l.filter(q=>store[q.id]&&store[q.id].r!=="c");if(st.mode==="new")l=l.filter(q=>!store[q.id]);
   if(st.mode==="due")l=l.filter(q=>isDue(q.id));return l}
 function build(){const l=pool();
@@ -712,7 +740,7 @@ function pstats(){const l=QB.filter(q=>st.dom==="all"||q.d===st.dom);let c=0,w=0
 function render(){pstats();const v=$("view");stopCd();
   if(!order.length){v.innerHTML=`<div class="card empty">${st.mode==="due"?"Nothing due right now. Try <b>Unseen</b>.":"Nothing here for this filter."}</div>`;return}
   const q=QB.find(x=>x.id===order[pos]),s=store[q.id];
-  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.rd.map(rdShort).join(" + ")}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`;
+  let h=`<div class="card qcard goldline"><div class="tagline"><span>${DOM[q.d]}</span><span>·</span><span>${q.rd.map(rdShort).join(" + ")}</span><span>·</span><span>${q.t==="sba"?"SBA":"Say it"}</span><span>·</span><span>${pos+1}/${order.length}</span>${s?`<span class="bx">box ${s.b}</span>`:""}</div><div class="q">${esc(q.q)}</div>`+(q.ecg?ecgHTML(q):"");
   if(q.t==="sba"){
     if(!perm||perm.q!==q.id)perm={q:q.id,p:shuffle(q.o.map((_,i)=>i))};const ca=perm.p.indexOf(q.a);
     if(recall&&!opened&&picked===null)h+=`<button class="btn ghost" id="openOpts">I've said my answer — show options</button>`;
@@ -724,11 +752,15 @@ function render(){pstats();const v=$("view");stopCd();
       if(s&&s._now)h+=`<div class="small" style="margin-top:8px">Saved: ${{c:"Nailed it",p:"Partial",w:"Missed"}[s.r]} · next review ${s.b>=2?"in "+BOX[s.b]+" day"+(BOX[s.b]>1?"s":""):"later today"}</div>`}}
   h+="</div>";v.innerHTML=h;
   v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(picked!==null)return;picked=+b.dataset.i;record(q,picked===perm.p.indexOf(q.a)?"c":"w");render()});
+  const ez=$("ecgZ");if(ez)ez.onclick=()=>{ecgZoom=!ecgZoom;$("ecgBox").classList.toggle("zoom",ecgZoom);ez.textContent=ecgZoom?"Fit to screen":"Zoom"};
   const oo=$("openOpts");if(oo)oo.onclick=()=>{opened=true;render()};
   const r=$("reveal");if(r)r.onclick=()=>{recStop();shown=true;render()};
   if(q.t==="say"&&!shown&&timed){let left=60;cd={int:setInterval(()=>{left--;const b=$("cdBar"),t=$("cdTxt");if(!b){stopCd();return}b.style.width=(left/60*100)+"%";t.textContent=left>10?`Speak now — ${left} s`:`${left} s — close it out`;if(left<=0){stopCd();recStop();vib(150);shown=true;render()}},1000)}}
   if(q.t==="say")recBox("qRec","q:"+q.id,shown?"Record another take":"Record your answer");
   v.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>{record(q,b.dataset.r);store[q.id]._now=1;render();delete store[q.id]._now})}
+const ECGC={};let ecgZoom=false;
+function ecgHTML(q){if(!window.ECG)return"";if(!ECGC[q.id])ECGC[q.id]=ECG.svg(q.ecg);
+  return `<div class="ecgbar"><span>Simulated 12-lead · read it aloud first</span><button id="ecgZ">${ecgZoom?"Fit to screen":"Zoom"}</button></div><div class="ecgbox ${ecgZoom?"zoom":""}" id="ecgBox">${ECGC[q.id]}</div>`}
 function step(d){if(!order.length)return;recDrop();pos=(pos+d+order.length)%order.length;reset();render();window.scrollTo(0,0)}
 $("next").onclick=()=>step(1);$("prev").onclick=()=>step(-1);
 $("recall").onchange=e=>{recall=e.target.checked;ls(K.recall,recall?"1":"0");opened=false;render()};
